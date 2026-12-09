@@ -13,7 +13,7 @@ local QUESTION = 134400
 local WIDTH, HEIGHT = 640, 470
 local TAB_W, TAB_H = 150, 30
 local ROW_H, ROWS = 66, 5
-local LIST_W = WIDTH - TAB_W - 60
+local LIST_W = WIDTH - TAB_W - 76   -- leaves room for the scroll bar inside the window
 
 local window, tabButtons, rows = nil, {}, {}
 local selected            -- key of the selected group
@@ -25,6 +25,15 @@ local function HasAtlas(name)
 end
 
 local function IconOf(macro)
+    if macro.item then
+        local tex
+        if C_Item and C_Item.GetItemIconByID then tex = C_Item.GetItemIconByID(macro.item) end
+        if not tex and GetItemIcon then tex = GetItemIcon(macro.item) end
+        if tex then return tex end
+    end
+    if macro.texture then
+        return macro.texture:find("\\") and macro.texture or ("Interface\\Icons\\" .. macro.texture)
+    end
     if macro.icon then
         local tex
         if C_Spell and C_Spell.GetSpellTexture then tex = C_Spell.GetSpellTexture(macro.icon) end
@@ -231,10 +240,17 @@ local function CreateWindow()
     end)
     for i = 1, ROWS do rows[i] = CreateRow(i) end
 
-    window.slider = CreateFrame("Slider", nil, window, "MinimalSliderTemplate")
+    -- own thin scroll bar (a template slider keeps its horizontal width and sticks out of the window)
+    window.slider = CreateFrame("Slider", nil, window)
     window.slider:SetOrientation("VERTICAL")
+    window.slider:SetWidth(14)
     window.slider:SetPoint("TOPLEFT", window.list, "TOPRIGHT", 8, -2)
     window.slider:SetPoint("BOTTOMLEFT", window.list, "BOTTOMRIGHT", 8, 2)
+    window.slider.track = window.slider:CreateTexture(nil, "BACKGROUND")
+    window.slider.track:SetAllPoints()
+    window.slider.track:SetColorTexture(0.2, 0.12, 0.04, 0.35)
+    window.slider:SetThumbTexture("Interface\\Buttons\\UI-ScrollBar-Knob")
+    window.slider:GetThumbTexture():SetSize(18, 24)
     window.slider:SetValueStep(1)
     window.slider:SetObeyStepOnDrag(true)
     window.slider:SetScript("OnValueChanged", function(_, value)

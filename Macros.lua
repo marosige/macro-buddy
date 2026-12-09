@@ -9,6 +9,9 @@ A macro:
             a macro of yours with the same name is left alone (and this one skipped).
     desc  = short description shown in the Macro Buddy window
     icon  = spell ID whose icon the window shows (optional)
+    item  = item ID whose icon the window shows (optional)
+    texture = icon of the macro itself (optional), e.g. "INV_Misc_Note_01" or a path
+            under Interface/Icons; default: the #showtooltip icon
     body  = macro text (max 255 characters).
             {774}        -> name of spell 774 in your client's language
             {9634|5487}  -> the first of these spells you know; if none, the last one
@@ -22,7 +25,7 @@ A group:
 Spell IDs: the number in a Wowhead Classic URL, e.g. .../spell=774/...
 ]]
 
-ns.groupOrder = { "druid", "herb", "custom" }
+ns.groupOrder = { "druid", "herb", "general", "custom" }
 
 ns.groups = {
     ---------------------------------------------------------------------------
@@ -129,6 +132,87 @@ ns.groups = {
             { name = "Auto Loot", 
               desc = "Switches auto loot on or off, handy while gathering.",
               body = "/run local on=GetCVar('autoLootDefault')=='1' SetCVar('autoLootDefault',on and '0' or '1') print('Auto loot: '..(on and 'OFF' or 'ON'))" },
+        },
+    },
+
+    ---------------------------------------------------------------------------
+    -- Useful for every class: handy commands, raid markers and emotes
+    general = {
+        label = "General",
+        perChar = false,
+        macros = {
+            { name = "Hearth", item = 6948,
+              desc = "Uses your Hearthstone.",
+              body = "#showtooltip\n/use item:6948" },
+            { name = "Dismount", texture = "INV_Misc_Note_01",
+              desc = "Gets you off your mount.",
+              body = "/dismount" },
+            { name = "Sit", texture = "INV_Misc_Note_01",
+              desc = "Sits down.",
+              body = "/sit" },
+            { name = "Mark Skull", texture = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8",
+              desc = "Marks the enemy under your mouse (else your target) with the skull.",
+              body = "/tm [@mouseover,harm,nodead][] 8" },
+            { name = "Mark Cross", texture = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7",
+              desc = "Marks the enemy under your mouse (else your target) with the cross.",
+              body = "/tm [@mouseover,harm,nodead][] 7" },
+            { name = "Clear Marks", texture = "INV_Misc_Note_01",
+              desc = "Removes the mark from the unit under your mouse, else from your target.",
+              body = "/tm [@mouseover,exists][] 0" },
+            { name = "Clear Target", texture = "INV_Misc_Note_01",
+              desc = "Drops your current target.",
+              body = "/cleartarget" },
+            { name = "Follow", texture = "INV_Misc_Note_01",
+              desc = "Follows your target.",
+              body = "/follow" },
+            { name = "Assist", texture = "INV_Misc_Note_01",
+              desc = "Targets what your target is attacking.",
+              body = "/assist" },
+            { name = "Inspect", texture = "INV_Misc_Note_01",
+              desc = "Inspects your target.",
+              body = "/inspect" },
+            { name = "Trade", texture = "INV_Misc_Note_01",
+              desc = "Opens a trade with your target.",
+              body = "/trade" },
+            { name = "Ready Check", texture = "INV_Misc_Note_01",
+              desc = "Starts a ready check (group leader or assistant).",
+              body = "/readycheck" },
+            { name = "Reload", texture = "INV_Misc_Note_01",
+              desc = "Reloads the UI.",
+              body = "/reload" },
+            { name = "Thanks", texture = "INV_Misc_Note_01",
+              desc = "Thanks your target.",
+              body = "/thank" },
+            { name = "Hello", texture = "INV_Misc_Note_01",
+              desc = "Greets your target.",
+              body = "/hello" },
+            { name = "Bye", texture = "INV_Misc_Note_01",
+              desc = "Says goodbye to your target.",
+              body = "/bye" },
+            { name = "Welcome", texture = "INV_Misc_Note_01",
+              desc = "Welcomes your target.",
+              body = "/welcome" },
+            { name = "Congrats", texture = "INV_Misc_Note_01",
+              desc = "Congratulates your target.",
+              body = "/congratulate" },
+            { name = "Sorry", texture = "INV_Misc_Note_01",
+              desc = "Says sorry to your target.",
+              body = "/sorry" },
+            { name = "Cheer", texture = "INV_Misc_Note_01",
+              desc = "Cheers.",
+              body = "/cheer" },
+            { name = "Dance", texture = "INV_Misc_Note_01",
+              desc = "Dances.",
+              body = "/dance" },
+            { name = "Wave", texture = "INV_Misc_Note_01",
+              desc = "Waves at your target.",
+              body = "/wave" },
+            { name = "Bow", texture = "INV_Misc_Note_01",
+              desc = "Bows to your target.",
+              body = "/bow" },
+            { name = "Laugh", texture = "INV_Misc_Note_01",
+              desc = "Laughs.",
+              body = "/laugh" },
         },
     },
 

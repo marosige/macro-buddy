@@ -17,6 +17,7 @@ Made for **World of Warcraft: Forever**.
   - Cat openers that pick the stealth version while prowling: behind the target Ravage / Shred, in front Pounce / Claw.
   - Mouseover heals and buffs (Rejuvenation, Regrowth, Healing Touch, Swiftmend, Innervate, Remove Curse, Abolish Poison, Mark of the Wild, Thorns) that fall back to your target and then to yourself; Rebirth and Revive on a dead friend; mouseover Entangling Roots; Prowl; Dash.
   - Forever removed powershifting, so there is no powershift macro.
+- **General macros** (for every class): Hearth, Dismount, Sit, raid markers (Mark Skull / Mark Cross / Clear Marks on the unit under your mouse), Clear Target, Follow, Assist, Inspect, Trade, Ready Check, Reload and the basic emotes (Thanks, Hello, Bye, Welcome, Congrats, Sorry, Cheer, Dance, Wave, Bow, Laugh).
 - **Herbalism macros** (general macros): a ground clutter toggle that hides grass and small plants so herbs stand out (press again to get your own settings back), Find Herbs and an auto loot toggle.
 - **Your own macros**: add them to the `custom` group in `Macros.lua`.
 - Spell names are filled in from spell IDs (a macro whose spell does not exist is skipped), so the macros work in any client language, and Bear picks Dire Bear Form once you know it.
@@ -29,7 +30,7 @@ Made for **World of Warcraft: Forever**.
 | --- | --- |
 | `/mab` | open the Macro Buddy window |
 | `/mab make` | create / update all macros for your class |
-| `/mab druid`, `/mab herb`, `/mab custom` | only that group |
+| `/mab druid`, `/mab herb`, `/mab general`, `/mab custom` | only that group |
 | `/mab list` | show which macros you would get |
 | `/mab delete` | delete the macros Macro Buddy created |
 | `/mab grass` | hide / show grass and ground clutter |

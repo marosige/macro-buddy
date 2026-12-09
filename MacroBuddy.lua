@@ -121,7 +121,8 @@ local function Changed()
     if ns.OnChanged then ns.OnChanged() end
 end
 
-local function Upsert(name, body, perChar)
+local function Upsert(name, body, perChar, texture)
+    texture = texture or ICON
     local owned = OwnedTable(perChar)
     local index = FindMacro(name)
     if index then
@@ -130,13 +131,13 @@ local function Upsert(name, body, perChar)
         end
         local _, _, oldBody = GetMacroInfo(index)
         if oldBody == body then return "same" end
-        EditMacro(index, name, ICON, body)
+        EditMacro(index, name, texture, body)
         return "updated"
     end
     -- an old "MB <name>" macro: rename it, so buttons on the action bars stay
     index = FindMacro(LEGACY_PREFIX .. name)
     if index then
-        EditMacro(index, name, ICON, body)
+        EditMacro(index, name, texture, body)
         owned[name] = true
         return "updated"
     end
@@ -147,7 +148,7 @@ local function Upsert(name, body, perChar)
     if not perChar and numGeneral >= (MAX_ACCOUNT_MACROS or 120) then
         return nil, "no free general macro slot"
     end
-    CreateMacro(name, ICON, body, perChar == true)
+    CreateMacro(name, texture, body, perChar == true)
     owned[name] = true
     return "created"
 end
@@ -170,7 +171,7 @@ local function Make(onlyGroup, quiet)
                     elseif #body > MAX_BODY then
                         err = "longer than " .. MAX_BODY .. " characters"
                     else
-                        result, err = Upsert(macro.name, body, group.perChar)
+                        result, err = Upsert(macro.name, body, group.perChar, macro.texture)
                     end
                     if result then
                         count[result] = count[result] + 1
@@ -194,7 +195,7 @@ local function AddOne(group, macro)
     if InCombatLockdown() then Print("macros can't be changed in combat."); return end
     local state, body, err = Evaluate(group, macro)
     if err then Print("skipped " .. macro.name .. " (" .. err .. ")"); return end
-    local result, err2 = Upsert(macro.name, body, group.perChar)
+    local result, err2 = Upsert(macro.name, body, group.perChar, macro.texture)
     if not result then Print("skipped " .. macro.name .. " (" .. err2 .. ")") end
     Changed()
 end
@@ -338,7 +339,7 @@ local function PrintHelp()
     Print("commands:")
     print("  /mab - open the Macro Buddy window")
     print("  /mab make - create / update all your macros")
-    print("  /mab druid | herb | custom - only that group")
+    print("  /mab druid | herb | general | custom - only that group")
     print("  /mab list - which macros you would get")
     print("  /mab delete - delete the Macro Buddy macros")
     print("  /mab grass - hide / show grass and ground clutter")
