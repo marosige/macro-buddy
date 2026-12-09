@@ -162,6 +162,10 @@ ns.groups = {
         label = "General",
         perChar = false,
         macros = {
+            { name = "Macro Buddy", cat = "command",
+              texture = "Interface\\AddOns\\MacroBuddy\\icon.tga",
+              desc = "Opens this window, so you can put it on your action bar.",
+              body = "/mab" },
             { name = "Hearth", item = 6948,
               desc = "Uses your Hearthstone.",
               body = "#showtooltip\n/use item:6948" },

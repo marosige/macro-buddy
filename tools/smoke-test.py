@@ -153,6 +153,16 @@ lua.execute(r"""
   SlashCmdList.MACROBUDDY("minimap"); assert(MacroBuddyDB.minimapHide == true)
   SlashCmdList.MACROBUDDY("minimap"); assert(MacroBuddyDB.minimapHide == false)
 """)
+# the first General macro opens the window; the window and the settings page link to each other
+lua.execute(r"""
+  assert(ns_.groupOrder[1] == "general")
+  assert(ns_.groups.general.macros[1].name == "Macro Buddy" and ns_.groups.general.macros[1].body == "/mab")
+  ns_.ToggleWindow()
+  local w = MacroBuddyWindow
+  assert(w.settings and w.settings.scripts.OnClick, "window has a Settings button")
+  ns_.RegisterSettings()
+  w.settings.scripts.OnClick()   -- hides the window and opens the settings page
+""")
 # icons: creative vs general; spell macros keep the question mark so #showtooltip decides
 def icon_of(name):
     return {m.name: m.icon for m in lua.eval("MACROS").values()}[name]

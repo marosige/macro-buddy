@@ -8,7 +8,7 @@ Made for **World of Warcraft: Forever**.
 
 ## Features
 
-- **The Macro Buddy window** (`/mab`, or Settings > AddOns > Macro Buddy): one tab per group (Druid, Herbalism, ...), every macro with its icon and a short description of what it does, and an **Add** / **Update** / **Remove** button for each. **Add all** does a whole tab at once. Then drag the macro from `/macro` onto your action bar.
+- **The Macro Buddy window** (`/mab`, or Settings > AddOns > Macro Buddy): one tab per group (General, Druid, Herbalism, ...), every macro with its icon and a short description of what it does, and an **Add** / **Update** / **Remove** button for each. **Add all** does a whole tab at once. The **Settings** button in the window opens the settings page, and the settings page has an **Open Macro Buddy** button back. Then drag the macro from `/macro` onto your action bar.
 
 - **Druid macros** (character macros):
   - Form buttons that put you into a form or switch you over, but never toggle you out: Cat, Bear (Dire Bear once you know it), Moonkin, and a smart Travel (water: Aquatic Form, outdoors: Travel Form, indoors: Cat Form).
@@ -17,7 +17,7 @@ Made for **World of Warcraft: Forever**.
   - Cat openers that pick the stealth version while prowling: behind the target Ravage / Shred, in front Pounce / Claw.
   - Mouseover heals and buffs (Rejuvenation, Regrowth, Healing Touch, Swiftmend, Innervate, Remove Curse, Abolish Poison, Mark of the Wild, Thorns) that fall back to your target and then to yourself; Rebirth and Revive on a dead friend; mouseover Entangling Roots; Prowl; Dash.
   - Forever removed powershifting, so there is no powershift macro.
-- **General macros** (for every class): Hearth, Dismount, Sit, raid markers (Mark Skull / Mark Cross / Clear Marks on the unit under your mouse), Clear Target, Follow, Assist, Inspect, Trade, Ready Check, Reload and the basic emotes (Thanks, Hello, Bye, Welcome, Congrats, Sorry, Cheer, Dance, Wave, Bow, Laugh).
+- **General macros** (for every class): Macro Buddy (opens this window, so you can put it on your action bar), Hearth, Dismount, Sit, raid markers (Mark Skull / Mark Cross / Clear Marks on the unit under your mouse), Clear Target, Follow, Assist, Inspect, Trade, Ready Check, Reload and the basic emotes (Thanks, Hello, Bye, Welcome, Congrats, Sorry, Cheer, Dance, Wave, Bow, Laugh).
 - **Herbalism macros** (general macros):
   - **Gather**: the ultimate gathering button. One press turns on Find Herbs, hides grass and ground clutter, switches auto loot on and lets you loot and gather with the Interact key (stand next to a node, press the key). Press it again and every setting goes back the way it was, including the tracking you had before.
   - Find Herbs, Grass, Auto Loot and Key Loot as separate on / off buttons.
