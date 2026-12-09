@@ -1,5 +1,5 @@
 --[[
-Form Builder (/mab builder, druids): build one macro at a time. The editor lists
+Form Builder (druids, the "Form Builder" tab of the main window; /mab builder opens it): build one macro at a time. The editor lists
 your forms with one slot next to each; drag a spell from the spellbook into a
 slot. The macro casts the spell of the form you are in, so one button on any
 bar does something different in Bear, Cat, Travel ... It is rewritten by
@@ -8,10 +8,8 @@ itself when you edit it, learn a form or change spec (after combat if needed).
 
 local ADDON, ns = ...
 
-local PORTRAIT = "Interface\\AddOns\\MacroBuddy\\icon.tga"
-local PAPER    = "Interface\\AddOns\\MacroBuddy\\paper.tga"
 local MAX_BODY, MAX_MACROS = 255, 30
-local CELL, GAP, LABEL_W = 36, 4, 110
+local CELL, GAP, LABEL_W = 36, 4, 70
 
 -- form rows. ids: the form spells (Forever / retail IDs), used to find the form index
 -- at the time the macros are written (indexes depend on which forms you know).
@@ -36,7 +34,7 @@ local function DB()
     MacroBuddyCharDB = MacroBuddyCharDB or {}
     local b = MacroBuddyCharDB.builder
     if not b or not b.macros then
-        local old = b      -- 1.7.0 slot table: its "Form N" macros are cleaned up
+        local old = b      -- 0.0.20 slot table: its "Form N" macros are cleaned up
         b = { macros = {}, written = {} }
         if old and old.cells then for i = 1, 24 do b.written["Form " .. i] = true end end
         MacroBuddyCharDB.builder = b
@@ -226,60 +224,37 @@ local function NewMacro()
     Refresh()
 end
 
-local function CreateFrameOnce()
-    local ok, f = pcall(CreateFrame, "Frame", "MacroBuddyBuilder", UIParent, "PortraitFrameTemplate")
-    if not ok then f = CreateFrame("Frame", "MacroBuddyBuilder", UIParent) end
-    frame = f
-    frame:SetSize(560, 100 + #FORMS * (CELL + GAP) + 90)
-    frame:SetFrameStrata("MEDIUM")
-    frame:SetClampedToScreen(true)
-    frame:SetMovable(true)
-    frame:EnableMouse(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+-- the builder is a page of the main window (the "Form Builder" tab); UI.lua
+-- creates it inside the window and places it next to the tabs
+local function CreatePanel(parent)
+    frame = CreateFrame("Frame", nil, parent)
     frame:SetScript("OnShow", Refresh)
-    pcall(function()
-        if frame.SetTitle then frame:SetTitle("Form Builder")
-        elseif frame.TitleContainer then frame.TitleContainer.TitleText:SetText("Form Builder") end
-    end)
-    pcall(function()
-        if frame.SetPortraitToAsset then frame:SetPortraitToAsset(PORTRAIT)
-        elseif frame.PortraitContainer then frame.PortraitContainer.portrait:SetTexture(PORTRAIT) end
-    end)
-    pcall(function()
-        local paper = frame:CreateTexture(nil, "ARTWORK", nil, -2)
-        paper:SetTexture(PAPER)
-        paper:SetPoint("TOPLEFT", 4, -22)
-        paper:SetPoint("BOTTOMRIGHT", -4, 4)
-    end)
 
     -- left: your macros
     for i = 1, LIST_ROWS do
         local btn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-        btn:SetSize(150, 24)
-        btn:SetPoint("TOPLEFT", frame, "TOPLEFT", 20, -(66 + (i - 1) * 28))
+        btn:SetSize(130, 24)
+        btn:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -(i - 1) * 28)
         btn:SetScript("OnClick", function() selected = i; Refresh() end)
         listButtons[i] = btn
     end
     frame.new = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    frame.new:SetSize(150, 26)
-    frame.new:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 20, 14)
+    frame.new:SetSize(130, 26)
+    frame.new:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
     frame.new:SetText("New macro")
     frame.new:SetScript("OnClick", NewMacro)
 
     -- right: the editor
     frame.editor = CreateFrame("Frame", nil, frame)
-    frame.editor:SetPoint("TOPLEFT", frame, "TOPLEFT", 190, -66)
-    frame.editor:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -20, 14)
+    frame.editor:SetPoint("TOPLEFT", frame, "TOPLEFT", 142, 0)
+    frame.editor:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
 
     local nameLabel = frame.editor:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     nameLabel:SetPoint("TOPLEFT", 0, -8)
     nameLabel:SetText("Name")
     nameLabel:SetTextColor(0.15, 0.09, 0.03)
     frame.name = CreateFrame("EditBox", nil, frame.editor, "InputBoxTemplate")
-    frame.name:SetSize(170, 22)
+    frame.name:SetSize(150, 22)
     frame.name:SetPoint("LEFT", nameLabel, "RIGHT", LABEL_W - 36, 0)
     frame.name:SetAutoFocus(false)
     frame.name:SetMaxLetters(16)
@@ -302,7 +277,7 @@ local function CreateFrameOnce()
     end
 
     frame.delete = CreateFrame("Button", nil, frame.editor, "UIPanelButtonTemplate")
-    frame.delete:SetSize(100, 24)
+    frame.delete:SetSize(90, 24)
     frame.delete:SetPoint("BOTTOMRIGHT", 0, 0)
     frame.delete:SetText("Delete")
     frame.delete:SetScript("OnClick", function()
@@ -312,27 +287,23 @@ local function CreateFrameOnce()
     end)
 
     frame.hint = frame.editor:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    frame.hint:SetPoint("BOTTOMLEFT", 0, 4)
-    frame.hint:SetPoint("RIGHT", frame.delete, "LEFT", -10, 0)
+    frame.hint:SetPoint("BOTTOMLEFT", 0, 0)
+    frame.hint:SetPoint("RIGHT", frame.delete, "LEFT", -8, 0)
     frame.hint:SetJustifyH("LEFT")
     frame.hint:SetTextColor(0.15, 0.09, 0.03)
-    frame.hint:SetText("Drag a spell into a slot, right-click empties it. Then drag the macro from /macro onto any bar.")
+    frame.hint:SetText("Drag a spell into a slot, right-click empties it. Then drag the macro from /macro onto a bar.")
 
     frame.empty = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     frame.empty:SetPoint("CENTER", frame.editor, "CENTER")
     frame.empty:SetTextColor(0.15, 0.09, 0.03)
     frame.empty:SetText("Press \"New macro\" to start.")
 
-    tinsert(UISpecialFrames, "MacroBuddyBuilder")
+    DB()
     frame:Hide()
+    return frame
 end
 
-function ns.ToggleBuilder()
-    if ns.PlayerClass() ~= "DRUID" then ns.Print("the form builder is for druids."); return end
-    DB()
-    if not frame then CreateFrameOnce() end
-    frame:SetShown(not frame:IsShown())
-end
+ns.CreateBuilderPanel, ns.BuilderRefresh = CreatePanel, Refresh
 
 -- auto update
 local f = CreateFrame("Frame")

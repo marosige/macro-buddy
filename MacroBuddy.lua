@@ -13,7 +13,7 @@ local ADDON, ns = ...
 local ICON = 134400  -- question mark: the macro shows the icon of its #showtooltip spell
 local MAX_BODY = 255
 
-local LEGACY_PREFIX = "MB "  -- names used up to 1.1.1; such macros are renamed in place
+local LEGACY_PREFIX = "MB "  -- names used up to 0.0.5; such macros are renamed in place
 
 local db      -- = MacroBuddyDB (account), set on ADDON_LOADED
 local charDB  -- = MacroBuddyCharDB (character)

@@ -57,6 +57,7 @@ local function VisibleGroups()
             if any then list[#list + 1] = key end
         end
     end
+    if ns.PlayerClass() == "DRUID" then list[#list + 1] = "builder" end
     return list
 end
 
@@ -68,8 +69,8 @@ local BUTTON_TEXT = {
 local function Refresh()
     if not window or not window:IsShown() then return end
     local keys = VisibleGroups()
-    if not selected or not ns.groups[selected] or not tContains(keys, selected) then selected = keys[1] end
-    local group = ns.groups[selected]
+    if not selected or not tContains(keys, selected) then selected = keys[1] end
+    local group = ns.groups[selected]    -- nil on the Form Builder tab
 
     -- tabs
     for i, key in ipairs(keys) do
@@ -85,19 +86,35 @@ local function Refresh()
             tabButtons[i] = b
         end
         b.key = key
-        local added, total = 0, 0
-        for _, macro in ipairs(ns.groups[key].macros) do
-            if ns.Applies(ns.groups[key], macro) then
-                total = total + 1
-                local state = ns.Evaluate(ns.groups[key], macro)
-                if state == "same" or state == "outdated" then added = added + 1 end
+        if key == "builder" then
+            b:SetText("Form Builder")
+        else
+            local added, total = 0, 0
+            for _, macro in ipairs(ns.groups[key].macros) do
+                if ns.Applies(ns.groups[key], macro) then
+                    total = total + 1
+                    local state = ns.Evaluate(ns.groups[key], macro)
+                    if state == "same" or state == "outdated" then added = added + 1 end
+                end
             end
+            b:SetText(ns.groups[key].label .. " " .. added .. "/" .. total)
         end
-        b:SetText(ns.groups[key].label .. " " .. added .. "/" .. total)
         b:Show()
         if key == selected then b:LockHighlight() else b:UnlockHighlight() end
     end
     for i = #keys + 1, #tabButtons do tabButtons[i]:Hide() end
+
+    -- the Form Builder tab replaces the macro list
+    local builderTab = selected == "builder"
+    window.list:SetShown(not builderTab)
+    window.slider:SetShown(false)
+    window.addAll:SetShown(not builderTab)
+    window.hint:SetShown(not builderTab)
+    if window.builderPanel then window.builderPanel:SetShown(builderTab) end
+    if builderTab then
+        if ns.BuilderRefresh then ns.BuilderRefresh() end
+        return
+    end
 
     -- macros of the selected tab
     wipe(current)
@@ -276,15 +293,15 @@ local function CreateWindow()
         ns.OpenSettings()
     end)
 
-    window.builder = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
-    window.builder:SetSize(110, 26)
-    window.builder:SetPoint("LEFT", window.settings, "RIGHT", 6, 0)
-    window.builder:SetText("Form Builder")
-    window.builder:SetShown(ns.PlayerClass() == "DRUID")
-    window.builder:SetScript("OnClick", function() ns.ToggleBuilder() end)
+    if ns.PlayerClass() == "DRUID" and ns.CreateBuilderPanel then
+        local panel = ns.CreateBuilderPanel(window)
+        panel:SetPoint("TOPLEFT", window.list, "TOPLEFT", 0, 0)
+        panel:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -20, 50)
+        window.builderPanel = panel
+    end
 
     window.hint = window:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    window.hint:SetPoint("LEFT", window.builder:IsShown() and window.builder or window.settings, "RIGHT", 12, 0)
+    window.hint:SetPoint("LEFT", window.settings, "RIGHT", 12, 0)
     window.hint:SetPoint("RIGHT", window.addAll, "LEFT", -10, 0)
     window.hint:SetJustifyH("LEFT")
     window.hint:SetTextColor(0.15, 0.09, 0.03)
@@ -297,6 +314,19 @@ end
 function ns.ToggleWindow()
     if not window then CreateWindow() end
     window:SetShown(not window:IsShown())
+end
+
+-- /mab builder: the window, on the Form Builder tab
+function ns.ToggleBuilder()
+    if ns.PlayerClass() ~= "DRUID" then ns.Print("the form builder is for druids."); return end
+    if not window then CreateWindow() end
+    if window:IsShown() and selected == "builder" then
+        window:Hide()
+    else
+        selected = "builder"
+        window:Show()
+        Refresh()
+    end
 end
 
 ns.OnChanged = Refresh

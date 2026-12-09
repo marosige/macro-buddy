@@ -31,7 +31,7 @@ Made for **World of Warcraft: Forever**.
 
 ## Form Builder (druids)
 
-`/mab builder` or the **Form Builder** button in the window. Press **New macro**, give it a name and drag a spell from your spellbook into the slot next to each form (No form, Bear, Aquatic, Cat, Travel, Moonkin - only the forms you know). Right-click empties a slot. The result is one macro you can put on any bar: it casts the spell of the form you are in (`[noform] Rejuvenation; [form:1] Maul; [form:2] Claw`). Form spells use `!`, so pressing them never leaves the form. The macro updates by itself when you edit it, learn a form or change spec (after combat if you are fighting).
+The **Form Builder** tab of the window (or `/mab builder`). Press **New macro**, give it a name and drag a spell from your spellbook into the slot next to each form (No form, Bear, Aquatic, Cat, Travel, Moonkin - only the forms you know). Right-click empties a slot. The result is one macro you can put on any bar: it casts the spell of the form you are in (`[noform] Rejuvenation; [form:1] Maul; [form:2] Claw`). Form spells use `!`, so pressing them never leaves the form. The macro updates by itself when you edit it, learn a form or change spec (after combat if you are fighting).
 
 Left click opens the window, right click switches Gather mode on and off (a green check on the button shows it is on), drag moves it around the minimap. It can be hidden in the settings or with `/mab minimap`. It has no tooltip on purpose.
 
