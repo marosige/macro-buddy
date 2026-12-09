@@ -94,6 +94,33 @@ local function FindMacro(name)
     if index and index > 0 then return index end
 end
 
+-- What would happen to this macro right now?
+--   new / outdated / same  - ours (or an old "MB " one), absent / different / up to date
+--   taken   - the player has a macro with this name
+--   unknown - a spell of the macro doesn't exist in this client
+--   toolong, full
+local function Evaluate(group, macro)
+    local body, missing = BuildBody(macro.body)
+    if missing then return "unknown", body, "unknown spell " .. missing end
+    if #body > MAX_BODY then return "toolong", body, "longer than " .. MAX_BODY .. " characters" end
+    local owned = OwnedTable(group.perChar)
+    local index = FindMacro(macro.name)
+    if index then
+        if not owned[macro.name] then return "taken", body, "you already have a macro with this name" end
+        local _, _, oldBody = GetMacroInfo(index)
+        return (oldBody == body) and "same" or "outdated", body
+    end
+    if FindMacro(LEGACY_PREFIX .. macro.name) then return "outdated", body end
+    local numGeneral, numChar = GetNumMacros()
+    if group.perChar and numChar >= (MAX_CHARACTER_MACROS or 18) then return "full", body, "no free character macro slot" end
+    if not group.perChar and numGeneral >= (MAX_ACCOUNT_MACROS or 120) then return "full", body, "no free general macro slot" end
+    return "new", body
+end
+
+local function Changed()
+    if ns.OnChanged then ns.OnChanged() end
+end
+
 local function Upsert(name, body, perChar)
     local owned = OwnedTable(perChar)
     local index = FindMacro(name)
@@ -155,11 +182,36 @@ local function Make(onlyGroup, quiet)
             end
         end
     end
+    Changed()
     if not quiet or count.created + count.updated + count.skipped > 0 then
         Print(string.format("%d created, %d updated, %d unchanged, %d skipped. Open them with /macro.",
             count.created, count.updated, count.same, count.skipped))
     end
 end
+
+-- window buttons: create / update one macro, or remove it again
+local function AddOne(group, macro)
+    if InCombatLockdown() then Print("macros can't be changed in combat."); return end
+    local state, body, err = Evaluate(group, macro)
+    if err then Print("skipped " .. macro.name .. " (" .. err .. ")"); return end
+    local result, err2 = Upsert(macro.name, body, group.perChar)
+    if not result then Print("skipped " .. macro.name .. " (" .. err2 .. ")") end
+    Changed()
+end
+
+local function RemoveOne(group, macro)
+    if InCombatLockdown() then Print("macros can't be changed in combat."); return end
+    local owned = OwnedTable(group.perChar)
+    local index = FindMacro(macro.name)
+    if index and owned[macro.name] then DeleteMacro(index) end
+    owned[macro.name] = nil
+    local legacy = FindMacro(LEGACY_PREFIX .. macro.name)
+    if legacy then DeleteMacro(legacy) end
+    Changed()
+end
+
+ns.Print, ns.Applies, ns.Evaluate = Print, Applies, Evaluate
+ns.AddOne, ns.RemoveOne, ns.Make = AddOne, RemoveOne, Make
 
 -- names of the macros Macro Buddy created, plus the old "MB " names
 local function OurNames()
@@ -188,6 +240,7 @@ local function DeleteAll()
     end
     wipe(db.owned)
     wipe(charDB.owned)
+    Changed()
     Print(n .. " Macro Buddy macros deleted.")
 end
 
@@ -283,6 +336,7 @@ SLASH_MACROBUDDY2 = "/mab"
 
 local function PrintHelp()
     Print("commands:")
+    print("  /mab - open the Macro Buddy window")
     print("  /mab make - create / update all your macros")
     print("  /mab druid | herb | custom - only that group")
     print("  /mab list - which macros you would get")
@@ -293,7 +347,9 @@ end
 
 SlashCmdList["MACROBUDDY"] = function(msg)
     msg = strtrim((msg or ""):lower())
-    if msg == "make" then
+    if msg == "" or msg == "open" then
+        if ns.ToggleWindow then ns.ToggleWindow() end
+    elseif msg == "make" then
         Make()
     elseif ns.groups[msg] then
         Make(msg)

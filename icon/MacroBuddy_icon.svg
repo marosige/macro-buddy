@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- background -->
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a2d33"/>
+      <stop offset="1" stop-color="#08090b"/>
+    </linearGradient>
+    <filter id="mottle" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="3" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.3  0 0 0 0 0.32  0 0 0 0 0.38  0 0 0 1.4 -0.45"/>
+    </filter>
+    <!-- grain / leather texture -->
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.15" result="a"/>
+      <feComposite in="a" in2="SourceGraphic" operator="in"/>
+    </filter>
+    <filter id="leather" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.55 0.9" numOctaves="2" seed="11" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0.1  0 0 0 -2.2 1.35" result="a"/>
+      <feComposite in="a" in2="SourceGraphic" operator="in"/>
+    </filter>
+    <clipPath id="pageclip"><path d="M130 412 C106.9 413.6 90.6 426.2 84.5 444.0 L420 444 L420 400 L130 400 Z"/></clipPath>
+    <clipPath id="sq"><rect width="512" height="512" rx="22"/></clipPath>
+
+    <!-- book -->
+    <linearGradient id="cover" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c9873d"/>
+      <stop offset="0.5" stop-color="#9a5d22"/>
+      <stop offset="1" stop-color="#552e10"/>
+    </linearGradient>
+    <linearGradient id="spineg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2e1608"/>
+      <stop offset="0.45" stop-color="#c98a40"/>
+      <stop offset="1" stop-color="#6a3a16"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8c25a"/>
+      <stop offset="1" stop-color="#8a5a12"/>
+    </linearGradient>
+    <linearGradient id="pages" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9c58f"/>
+      <stop offset="1" stop-color="#a08650"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e5453d"/>
+      <stop offset="1" stop-color="#a51f24"/>
+    </linearGradient>
+
+    <radialGradient id="vig" cx="0.42" cy="0.32" r="0.85">
+      <stop offset="0" stop-color="#ffd9a0" stop-opacity="0.38"/>
+      <stop offset="0.55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1a0a02" stop-opacity="0.6"/>
+    </radialGradient>
+    <radialGradient id="eyew" cx="0.4" cy="0.35" r="0.75">
+      <stop offset="0" stop-color="#fffbe9"/><stop offset="0.7" stop-color="#e9d9a8"/><stop offset="1" stop-color="#a98d55"/>
+    </radialGradient>
+    <radialGradient id="iris" cx="0.4" cy="0.35" r="0.8">
+      <stop offset="0" stop-color="#7a4a1c"/><stop offset="0.6" stop-color="#2a1608"/><stop offset="1" stop-color="#0e0603"/>
+    </radialGradient>
+    <filter id="wear" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02 0.05" numOctaves="4" seed="5" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.1  0 0 0 0 0.04  0 0 0 0 0  0 0 0 1.6 -0.55" result="a"/>
+      <feComposite in="a" in2="SourceGraphic" operator="in"/>
+    </filter>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>
+
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" seed="9" result="t"/>
+      <feDisplacementMap in="SourceGraphic" in2="t" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="scuff" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.18" numOctaves="3" seed="21" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.9  0 0 0 0 0.65  0 0 0 0 0.35  0 0 0 2.4 -1.35" result="a"/>
+      <feComposite in="a" in2="SourceGraphic" operator="in"/>
+    </filter>
+    <filter id="stain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="2" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.05  0 0 0 0 0.02  0 0 0 0 0  0 0 0 2.2 -0.85" result="a"/>
+      <feComposite in="a" in2="SourceGraphic" operator="in"/>
+    </filter>
+    <filter id="fuzz" x="-10%" y="-30%" width="120%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="4" result="t"/>
+      <feDisplacementMap in="SourceGraphic" in2="t" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  
+    <linearGradient id="parch" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ead9a6"/><stop offset="0.6" stop-color="#cdb272"/><stop offset="1" stop-color="#9c8048"/>
+    </linearGradient>
+    <linearGradient id="roll" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3e6b8"/><stop offset="0.45" stop-color="#cdb272"/><stop offset="1" stop-color="#7d6232"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8fd04a"/><stop offset="1" stop-color="#2f7a24"/>
+    </linearGradient>
+
+  </defs>
+
+  <g clip-path="url(#sq)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <rect width="512" height="512" filter="url(#mottle)" opacity="0.55"/>
+
+    <g transform="translate(4 -22) scale(1.07) rotate(8 256 256)" filter="url(#rough)">
+      <path d="M130 90 L384 90 L384 440 L130 440 Z" fill="#000" opacity="0.55" filter="url(#shadow)" transform="translate(14 22)"/>
+      <!-- sheet -->
+      <path d="M142 96 L370 96 L370 410 L142 410 Z" fill="url(#parch)" stroke="#24120a" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M142 96 L370 96 L370 410 L142 410 Z" fill="#000" filter="url(#stain)" opacity="0.55"/>
+      <path d="M142 96 L370 96 L370 410 L142 410 Z" fill="#000" filter="url(#scuff)" opacity="0.4"/>
+      <path d="M150 104 L250 104 L150 200 Z" fill="#fff" opacity="0.16"/>
+      <!-- macro text lines -->
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M168 276 L186 286 L168 296" stroke="#2f7a24" stroke-width="7"/>
+        <path d="M204 286 L330 286" stroke="#3a2410" stroke-width="7"/>
+        <path d="M168 322 L186 332 L168 342" stroke="#2f7a24" stroke-width="7"/>
+        <path d="M204 332 L300 332" stroke="#3a2410" stroke-width="7"/>
+        <path d="M168 368 L186 378 L168 388" stroke="#2f7a24" stroke-width="7"/>
+        <path d="M204 378 L322 378" stroke="#3a2410" stroke-width="7"/>
+      </g>
+      <!-- rolled ends -->
+      <rect x="122" y="66" width="268" height="50" rx="25" fill="url(#roll)" stroke="#24120a" stroke-width="5"/>
+      <rect x="122" y="66" width="268" height="50" rx="25" fill="#000" filter="url(#leather)" opacity="0.25"/>
+      <path d="M146 78 L366 78" stroke="#fff" stroke-width="4" opacity="0.4" stroke-linecap="round"/>
+      <ellipse cx="136" cy="91" rx="9" ry="14" fill="#7d6232" stroke="#24120a" stroke-width="3"/>
+      <ellipse cx="376" cy="91" rx="9" ry="14" fill="#7d6232" stroke="#24120a" stroke-width="3"/>
+      <rect x="122" y="390" width="268" height="50" rx="25" fill="url(#roll)" stroke="#24120a" stroke-width="5"/>
+      <rect x="122" y="390" width="268" height="50" rx="25" fill="#000" filter="url(#leather)" opacity="0.25"/>
+      <path d="M146 402 L366 402" stroke="#fff" stroke-width="4" opacity="0.4" stroke-linecap="round"/>
+      <ellipse cx="136" cy="415" rx="9" ry="14" fill="#7d6232" stroke="#24120a" stroke-width="3"/>
+      <ellipse cx="376" cy="415" rx="9" ry="14" fill="#7d6232" stroke="#24120a" stroke-width="3"/>
+      <rect x="122" y="66" width="268" height="374" rx="25" fill="none"/>
+      <!-- druid leaf on a ribbon -->
+      <path d="M352 392 Q372 372 392 380 Q386 408 356 414 Z" fill="url(#leaf)" stroke="#24120a" stroke-width="4" stroke-linejoin="round" transform="translate(6 -20)"/>
+      <path d="M356 404 Q372 392 388 386" stroke="#d6f2a0" stroke-width="2.5" fill="none" stroke-linecap="round" transform="translate(6 -20)"/>
+    </g>
+
+    <g transform="translate(4 -22) scale(1.07) rotate(8 256 256)">
+      <ellipse cx="216" cy="190" rx="31" ry="37" fill="url(#eyew)" stroke="#24120a" stroke-width="5"/>
+      <ellipse cx="296" cy="190" rx="31" ry="37" fill="url(#eyew)" stroke="#24120a" stroke-width="5"/>
+      <circle cx="222" cy="198" r="16" fill="url(#iris)"/><circle cx="302" cy="198" r="16" fill="url(#iris)"/>
+      <g fill="none" stroke-linecap="round" filter="url(#fuzz)">
+        <path d="M190 140 Q216 118 242 134 M274 134 Q300 118 326 140" stroke="#140802" stroke-width="18" opacity="0.5" transform="translate(0 3)"/>
+        <path d="M190 140 Q216 118 242 134 M274 134 Q300 118 326 140" stroke="#1a0a03" stroke-width="17"/>
+        <path d="M190 140 Q216 118 242 134 M274 134 Q300 118 326 140" stroke="#a87a42" stroke-width="10"/>
+        <path d="M190 140 Q216 118 242 134 M274 134 Q300 118 326 140" stroke="#d9b077" stroke-width="3.5" transform="translate(0 -2.2)" opacity="0.8"/>
+      </g>
+      <circle cx="228" cy="190" r="6" fill="#fff"/><circle cx="308" cy="190" r="6" fill="#fff"/>
+    </g>
+
+    <!-- grain over everything -->
+    <rect width="512" height="512" fill="#000" filter="url(#grain)" opacity="0.2"/>
+  </g>
+
+  <rect width="512" height="512" fill="#1a0c02" opacity="0.14"/>
+  <!-- dark WoW-style icon border -->
+  <rect x="3" y="3" width="506" height="506" rx="22" fill="none" stroke="#0b0703" stroke-width="6"/>
+  <rect x="9" y="9" width="494" height="494" rx="18" fill="none" stroke="#fff" stroke-opacity="0.12" stroke-width="2"/>
+</svg>

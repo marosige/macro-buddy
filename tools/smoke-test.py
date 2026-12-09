@@ -33,7 +33,18 @@ function InCombatLockdown() return false end
 function UnitClass() return "Druid","DRUID" end
 function strtrim(s) return (s:gsub("^%s+",""):gsub("%s+$","")) end
 C_Timer = {After=function() end}
-function CreateFrame() local f={} function f:RegisterEvent() end function f:SetScript(_,fn) f.fn=fn end FRAME=f return f end
+-- any frame method works and returns the frame; scripts are kept
+local proxy = {__index = function(t, k) return function(self) return self end end}
+function CreateFrame()
+  local f = setmetatable({}, proxy)
+  function f:SetScript(name, fn) if name == "OnEvent" then f.fn = fn end end
+  FRAME = FRAME or f
+  return f
+end
+UIParent = CreateFrame(); FRAME = nil
+UISpecialFrames = {}
+function tinsert(t, v) t[#t + 1] = v end
+function tContains(t, v) for _, x in ipairs(t) do if x == v then return true end end return false end
 SlashCmdList = {}
 function wipe(t) for k in pairs(t) do t[k] = nil end return t end
 -- an old "MB " macro (must be renamed in place) and a player macro with a taken name (must stay)
@@ -44,12 +55,14 @@ CreateMacro("Thorns", 134400, "/say my own thorns", true)
 lua = LuaRuntime()
 lua.execute(MOCK)
 ns = lua.table()
+lua.globals().ns_ = ns
 run = lua.eval("function(src, name, ns) return assert(load(src, '@' .. name, 't', _G))('MacroBuddy', ns) end")
-for f in ("Macros.lua", "MacroBuddy.lua"):
+for f in ("Macros.lua", "MacroBuddy.lua", "UI.lua"):
     with open(os.path.join(ROOT, f), encoding="utf-8") as fh:
         run(fh.read(), f, ns)
 
 lua.execute('FRAME.fn(nil, "ADDON_LOADED", "MacroBuddy")')
+lua.execute('SlashCmdList.MACROBUDDY("")')  # opens (builds) the window
 lua.execute('SlashCmdList.MACROBUDDY("make")')
 for m in lua.eval("MACROS").values():
     print("==", m.name, "(character)" if m.pc else "(general)")
@@ -64,6 +77,11 @@ lua.execute('SlashCmdList.MACROBUDDY("make")')  # second run: everything unchang
 lua.execute('SlashCmdList.MACROBUDDY("delete")')
 left = sorted(m.name for m in lua.eval("MACROS").values())
 assert left == ["Thorns"], left
+# window buttons: add one macro, then remove it again
+lua.execute('local g = ns_.groups.druid; ns_.AddOne(g, g.macros[1])')
+assert any(m.name == "Rejuv" for m in lua.eval("MACROS").values()), "AddOne failed"
+lua.execute('local g = ns_.groups.druid; ns_.RemoveOne(g, g.macros[1])')
+assert not any(m.name == "Rejuv" for m in lua.eval("MACROS").values()), "RemoveOne failed"
 lua.execute('SlashCmdList.MACROBUDDY("grass")')
 assert lua.eval("CV.groundEffectDist") == "0"
 lua.execute('SlashCmdList.MACROBUDDY("grass")')

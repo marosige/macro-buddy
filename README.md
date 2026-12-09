@@ -1,3 +1,5 @@
+<p align="center"><img src="icon/MacroBuddy_icon_512.png" width="160" alt="Macro Buddy icon"></p>
+
 # Macro Buddy
 
 Your favourite macros, created with one command. No more typing the same `[@mouseover,help,nodead]` macro on every new character.
@@ -5,6 +7,8 @@ Your favourite macros, created with one command. No more typing the same `[@mous
 Made for **World of Warcraft: Forever**.
 
 ## Features
+
+- **The Macro Buddy window** (`/mab`, or Settings > AddOns > Macro Buddy): one tab per group (Druid, Herbalism, ...), every macro with its icon and a short description of what it does, and an **Add** / **Update** / **Remove** button for each. **Add all** does a whole tab at once. Then drag the macro from `/macro` onto your action bar.
 
 - **Druid macros** (character macros):
   - Form buttons that put you into a form or switch you over, but never toggle you out: Cat, Bear (Dire Bear once you know it), Moonkin, and a smart Travel (water: Aquatic Form, outdoors: Travel Form, indoors: Cat Form).
@@ -23,6 +27,7 @@ Made for **World of Warcraft: Forever**.
 
 | Command | Action |
 | --- | --- |
+| `/mab` | open the Macro Buddy window |
 | `/mab make` | create / update all macros for your class |
 | `/mab druid`, `/mab herb`, `/mab custom` | only that group |
 | `/mab list` | show which macros you would get |
@@ -34,6 +39,8 @@ Made for **World of Warcraft: Forever**.
 Macros can't be changed in combat.
 
 ## Adding macros
+
+Add a `desc` (shown in the window) and optionally an `icon` (a spell ID) to each macro.
 
 Open `Macros.lua` and add a line to a group, e.g.
 
