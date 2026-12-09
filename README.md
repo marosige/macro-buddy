@@ -16,7 +16,8 @@ Made for **World of Warcraft: Forever**.
 - **Herbalism macros** (general macros): a ground clutter toggle that hides grass and small plants so herbs stand out (press again to get your own settings back), Find Herbs and an auto loot toggle.
 - **Your own macros**: add them to the `custom` group in `Macros.lua`.
 - Spell names are filled in from spell IDs (a macro whose spell does not exist is skipped), so the macros work in any client language, and Bear picks Dire Bear Form once you know it.
-- Running it again updates the macros. Only macros named in `Macros.lua` (the `MB ` ones) are ever changed or deleted.
+- Running it again updates the macros. Macro Buddy only ever changes or deletes the macros it created; if you already have a macro with the same name, yours is kept and Macro Buddy's is skipped.
+- Macro names are short (Rejuv, Travel, Cat ...) because they show on your action buttons.
 
 ## Commands
 
@@ -25,7 +26,7 @@ Made for **World of Warcraft: Forever**.
 | `/mab make` | create / update all macros for your class |
 | `/mab druid`, `/mab herb`, `/mab custom` | only that group |
 | `/mab list` | show which macros you would get |
-| `/mab delete` | delete the Macro Buddy macros |
+| `/mab delete` | delete the macros Macro Buddy created |
 | `/mab grass` | hide / show grass and ground clutter |
 | `/mab auto` | update the macros at every login |
 | `/mab help` | list all commands |
@@ -37,7 +38,7 @@ Macros can't be changed in combat.
 Open `Macros.lua` and add a line to a group, e.g.
 
 ```lua
-{ name = "MB Example", body = "#showtooltip\n/cast [@mouseover,help,nodead][] {774}" },
+{ name = "Example", body = "#showtooltip\n/cast [@mouseover,help,nodead][] {774}" },
 ```
 
 `{774}` becomes the spell's name. `{9634|5487}` means the first of these spells you know, otherwise the last one. Then `/reload` and `/mab make`.

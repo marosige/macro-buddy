@@ -23,8 +23,8 @@ Owner plays a Druid with Herbalism, writes Hungarian in chat; **everything in th
 
 ## Design
 - `Macros.lua` = data only: groups (`druid` class DRUID per character, `herb` general, `custom` general) with `{ name, body }`. `{id}` in a body becomes the spell's localized name; `{a|b|c}` = first known, else the last one. A macro whose spell can't be resolved is skipped with a chat line.
-- Only macros named in `Macros.lua` (prefix `MB `) are ever edited or deleted.
-- `MacroBuddyDB` (account): `auto` (update at login), `welcomed`, `grass` (the player's own ground clutter CVars while clutter is hidden).
+- No name prefix (owner doesn't want "MB" on every action button). Ownership is remembered: `MacroBuddyDB.owned` (general) / `MacroBuddyCharDB.owned` (character); only owned macros are edited / deleted, a same-named macro of the player makes ours skip. Old `MB <name>` macros (<= 1.1.1) are renamed in place so action buttons stay.
+- `MacroBuddyDB` (account): `auto` (update at login), `welcomed`, `grass` (the player's own ground clutter CVars while clutter is hidden), `owned`. `MacroBuddyCharDB` (character): `owned`.
 - Owner's favourites (keep them working): ground clutter toggle for herbing (`/mab grass`, CVars `groundEffectDensity` / `groundEffectDist`), smart Travel (water / outdoors / indoors), form buttons with `!` that only shift in / across and never out, a "human form" button (`/cancelform`), stealth openers (behind: Ravage / Shred, front: Pounce / Claw).
 
 ## Open questions (verify in game)

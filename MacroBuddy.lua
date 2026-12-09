@@ -3,7 +3,9 @@ Macro Buddy
   * /mab make: creates or updates every macro in Macros.lua that fits your
     class (druid macros as character macros, herbalism ones as general macros).
   * Spell names are filled in from spell IDs, so the macros work in any client language.
-  * Only macros named in Macros.lua are ever touched.
+  * Only macros Macro Buddy created itself are ever touched (remembered in
+    MacroBuddyDB.owned / MacroBuddyCharDB.owned); same-named macros of the
+    player are left alone.
 ]]
 
 local ADDON, ns = ...
@@ -11,7 +13,10 @@ local ADDON, ns = ...
 local ICON = 134400  -- question mark: the macro shows the icon of its #showtooltip spell
 local MAX_BODY = 255
 
-local db  -- = MacroBuddyDB, set on ADDON_LOADED
+local LEGACY_PREFIX = "MB "  -- names used up to 1.1.1; such macros are renamed in place
+
+local db      -- = MacroBuddyDB (account), set on ADDON_LOADED
+local charDB  -- = MacroBuddyCharDB (character)
 
 local function Print(msg)
     print("|cff66ccffMacro Buddy|r: " .. tostring(msg))
@@ -80,12 +85,32 @@ local function Applies(group, macro)
     return not class or class == PlayerClass()
 end
 
-local function Upsert(name, body, perChar)
+local function OwnedTable(perChar)
+    return perChar and charDB.owned or db.owned
+end
+
+local function FindMacro(name)
     local index = GetMacroIndexByName(name)
-    if index and index > 0 then
+    if index and index > 0 then return index end
+end
+
+local function Upsert(name, body, perChar)
+    local owned = OwnedTable(perChar)
+    local index = FindMacro(name)
+    if index then
+        if not owned[name] then
+            return nil, "you already have a macro with this name"
+        end
         local _, _, oldBody = GetMacroInfo(index)
         if oldBody == body then return "same" end
         EditMacro(index, name, ICON, body)
+        return "updated"
+    end
+    -- an old "MB <name>" macro: rename it, so buttons on the action bars stay
+    index = FindMacro(LEGACY_PREFIX .. name)
+    if index then
+        EditMacro(index, name, ICON, body)
+        owned[name] = true
         return "updated"
     end
     local numGeneral, numChar = GetNumMacros()
@@ -96,6 +121,7 @@ local function Upsert(name, body, perChar)
         return nil, "no free general macro slot"
     end
     CreateMacro(name, ICON, body, perChar == true)
+    owned[name] = true
     return "created"
 end
 
@@ -135,10 +161,13 @@ local function Make(onlyGroup, quiet)
     end
 end
 
+-- names of the macros Macro Buddy created, plus the old "MB " names
 local function OurNames()
     local names = {}
+    for name in pairs(db.owned) do names[name] = true end
+    for name in pairs(charDB.owned) do names[name] = true end
     for _, group in pairs(ns.groups) do
-        for _, macro in ipairs(group.macros) do names[macro.name] = true end
+        for _, macro in ipairs(group.macros) do names[LEGACY_PREFIX .. macro.name] = true end
     end
     return names
 end
@@ -157,6 +186,8 @@ local function DeleteAll()
             n = n + 1
         end
     end
+    wipe(db.owned)
+    wipe(charDB.owned)
     Print(n .. " Macro Buddy macros deleted.")
 end
 
@@ -225,6 +256,10 @@ f:SetScript("OnEvent", function(_, event, arg1, arg2)
         MacroBuddyDB = MacroBuddyDB or {}
         db = MacroBuddyDB
         if db.auto == nil then db.auto = false end
+        db.owned = db.owned or {}
+        MacroBuddyCharDB = MacroBuddyCharDB or {}
+        charDB = MacroBuddyCharDB
+        charDB.owned = charDB.owned or {}
     elseif event == "PLAYER_ENTERING_WORLD" and (arg1 or arg2) then
         if not db.welcomed then
             db.welcomed = true
