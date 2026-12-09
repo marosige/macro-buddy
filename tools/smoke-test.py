@@ -110,18 +110,21 @@ lua.execute('local g = ns_.groups.druid; ns_.AddOne(g, g.macros[1])')
 assert any(m.name == "Rejuv" for m in lua.eval("MACROS").values()), "AddOne failed"
 lua.execute('local g = ns_.groups.druid; ns_.RemoveOne(g, g.macros[1])')
 assert not any(m.name == "Rejuv" for m in lua.eval("MACROS").values()), "RemoveOne failed"
-# Form Builder: cells -> "Form N" macros
+# Form Builder: one custom macro, a spell per form
 lua.execute(r"""
   SlashCmdList.MACROBUDDY("builder")
   local b = MacroBuddyCharDB.builder
-  b.cells.none = {[1] = 774}; b.cells.bear = {[1] = 5487, [2] = 5221}; b.cells.cat = {[1] = 768, [2] = 5221}
+  b.macros[1] = {name = "Attack", spells = {none = 774, bear = 5487, cat = 768}}
   ns_.BuilderApply(true)
-  local m = MACROS[ns_.FindMacro("Form 1")]
+  local m = MACROS[ns_.FindMacro("Attack")]
   assert(m.body == "#showtooltip\n/cast [noform] Rejuvenation; [form:1] !Bear Form; [form:2] !Cat Form", m.body)
   print(m.body)
-  b.cells.none, b.cells.bear, b.cells.cat = nil, nil, nil
+  b.macros[1].name = "Fight"          -- renamed: the old one goes away
   ns_.BuilderApply(true)
-  assert(ns_.FindMacro("Form 1") == nil, "empty slot macro removed")
+  assert(ns_.FindMacro("Attack") == nil and ns_.FindMacro("Fight") ~= nil, "rename")
+  b.macros = {}
+  ns_.BuilderApply(true)
+  assert(ns_.FindMacro("Fight") == nil, "deleted macro removed")
 """)
 lua.execute('SlashCmdList.MACROBUDDY("grass")')
 assert lua.eval("CV.groundEffectDist") == "0"
