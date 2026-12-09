@@ -12,7 +12,7 @@ Made for **World of Warcraft: Forever**.
 
 - **Druid macros** (character macros):
   - Form buttons that put you into a form or switch you over, but never toggle you out: Cat, Bear (Dire Bear once you know it), Moonkin, and a smart Travel (water: Aquatic Form, outdoors: Travel Form, indoors: Cat Form).
-  - A "human form" button that drops any form.
+  - A "human form" button that drops any form and dismounts you.
   - Prowl and Dash from any form: they shift you into Cat Form first (from another form: 1st press shifts, 2nd press casts), and Prowl never takes you out of stealth.
   - Cat openers that pick the stealth version while prowling: behind the target Ravage / Shred, in front Pounce / Claw.
   - Mouseover heals and buffs (Rejuvenation, Regrowth, Healing Touch, Swiftmend, Innervate, Remove Curse, Abolish Poison, Mark of the Wild, Thorns) that fall back to your target and then to yourself; Rebirth and Revive on a dead friend; mouseover Entangling Roots; Prowl; Dash.

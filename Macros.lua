@@ -25,7 +25,7 @@ A group:
 Spell IDs: the number in a Wowhead Classic URL, e.g. .../spell=774/...
 ]]
 
-ns.groupOrder = { "druid", "herb", "general", "custom" }
+ns.groupOrder = { "general", "druid", "herb", "custom" }
 
 ns.groups = {
     ---------------------------------------------------------------------------
@@ -100,10 +100,10 @@ ns.groups = {
             { name = "Travel", icon = 783,
               desc = "Water: Aquatic Form. Outside: Travel Form. Indoors: Cat Form. Never takes you out of a form.",
               body = "#showtooltip\n/cast [swimming] !{1066}; [outdoors] !{783}; !{768}" },
-            -- "Human form": drops any form (shows the Healing Touch icon)
+            -- "Human form": drops any form and dismounts (shows the Healing Touch icon)
             { name = "Caster", icon = 5185,
-              desc = "Your \"human form\" button: takes you out of any form.",
-              body = "#showtooltip {5185}\n/cancelform" },
+              desc = "Your true human form button: takes you out of any form and off your mount.",
+              body = "#showtooltip {5185}\n/dismount\n/cancelform" },
 
             -- Cat openers: the stronger stealth version while prowling, the normal one otherwise
             -- Behind the target: Ravage in stealth, else Shred
