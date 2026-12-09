@@ -80,9 +80,9 @@ ns.groups = {
               desc = "Combat resurrection for the dead friend under your mouse or your dead target.",
               body = "#showtooltip\n/cast [@mouseover,help,dead][help,dead] {20484}" },
             -- Out-of-combat res (new in Forever; skipped if the spell ID differs)
-            { name = "Revive", icon = 50769,
+            { name = "Revive", icon = "Revive", iconFallback = 132132,
               desc = "Resurrects the dead friend under your mouse or your dead target (out of combat).",
-              body = "#showtooltip\n/cast [@mouseover,help,dead][help,dead] {50769}" },
+              body = "#showtooltip\n/cast [@mouseover,help,dead][help,dead] {Revive}" },
             -- Enemy under the mouse, else your target
             { name = "Roots", icon = 339,
               desc = "Entangling Roots on the enemy under your mouse, else your target.",
@@ -113,10 +113,10 @@ ns.groups = {
             { name = "Travel", icon = 783,
               desc = "Water: Aquatic Form. Outside: Travel Form. Indoors: Cat Form. Never takes you out of a form.",
               body = "#showtooltip\n/cast [swimming] !{1066}; [outdoors] !{783}; !{768}" },
-            -- "Human form": drops any form and dismounts (shows the Healing Touch icon)
-            { name = "Caster", icon = 5185,
-              desc = "Your true human form button: takes you out of any form and off your mount.",
-              body = "#showtooltip {5185}\n/dismount\n/cancelform" },
+            -- Drops any form and dismounts (its own blue leaf icon, not a spell's)
+            { name = "Formless", was = { "Caster" }, texture = { spell = 740 },
+              desc = "Takes you out of any form and off your mount, back to plain druid.",
+              body = "/dismount\n/cancelform" },
 
             -- Cat openers: the stronger stealth version while prowling, the normal one otherwise
             -- Behind the target: Ravage in stealth, else Shred

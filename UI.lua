@@ -39,6 +39,7 @@ local function IconOf(macro)
         if C_Spell and C_Spell.GetSpellTexture then tex = C_Spell.GetSpellTexture(macro.icon) end
         if not tex and GetSpellTexture then tex = GetSpellTexture(macro.icon) end
         if tex then return tex end
+        if macro.iconFallback then return macro.iconFallback end
     end
     return QUESTION
 end
@@ -123,7 +124,7 @@ local function Refresh()
             row.macro, row.group = macro, group
             row.icon:SetTexture(IconOf(macro))
             row.name:SetText(macro.name)
-            row.desc:SetText(err and (macro.desc .. "\n|cffff8080" .. err .. "|r") or macro.desc)
+            row.desc:SetText(macro.desc)
             row.button:SetText(BUTTON_TEXT[state] or state)
             row.button:SetEnabled(not combat and (state == "new" or state == "outdated" or state == "same"))
             row.check:SetShown(state == "same")

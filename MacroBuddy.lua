@@ -50,21 +50,26 @@ local function Known(id)
 end
 
 -- "9634|5487" -> name of the first known spell, else of the last one
+-- A part may also be a spell name ("Revive"): used as it is when the client
+-- doesn't know it, so a spell whose ID we don't have never blocks a macro.
 local function Resolve(token)
-    local ids = {}
-    for id in token:gmatch("%d+") do ids[#ids + 1] = tonumber(id) end
-    for _, id in ipairs(ids) do
-        if Known(id) then
-            local name = SpellName(id)
-            if name then return name end
+    local parts = {}
+    for part in token:gmatch("[^|]+") do parts[#parts + 1] = tonumber(part) or part end
+    local function name(part)
+        return SpellName(part) or (type(part) == "string" and part or nil)
+    end
+    for _, part in ipairs(parts) do
+        if type(part) == "string" or Known(part) then
+            local n = name(part)
+            if n then return n end
         end
     end
-    return SpellName(ids[#ids])
+    return name(parts[#parts])
 end
 
 local function BuildBody(template)
     local missing
-    local body = template:gsub("{([%d|]+)}", function(token)
+    local body = template:gsub("{([^}]+)}", function(token)
         local name = Resolve(token)
         if not name then missing = token; return "" end
         return name
@@ -94,6 +99,16 @@ local function FindMacro(name)
     if index and index > 0 then return index end
 end
 
+-- an older macro of ours: "MB <name>" or one of the names in macro.was
+local function LegacyIndex(macro)
+    local index = FindMacro(LEGACY_PREFIX .. macro.name)
+    if index then return index end
+    for _, old in ipairs(macro.was or {}) do
+        index = FindMacro(old)
+        if index then return index end
+    end
+end
+
 -- What would happen to this macro right now?
 --   new / outdated / same  - ours (or an old "MB " one), absent / different / up to date
 --   taken   - the player has a macro with this name
@@ -110,7 +125,7 @@ local function Evaluate(group, macro)
         local _, _, oldBody = GetMacroInfo(index)
         return (oldBody == body) and "same" or "outdated", body
     end
-    if FindMacro(LEGACY_PREFIX .. macro.name) then return "outdated", body end
+    if LegacyIndex(macro) then return "outdated", body end
     local numGeneral, numChar = GetNumMacros()
     if group.perChar and numChar >= (MAX_CHARACTER_MACROS or 18) then return "full", body, "no free character macro slot" end
     if not group.perChar and numGeneral >= (MAX_ACCOUNT_MACROS or 120) then return "full", body, "no free general macro slot" end
@@ -151,7 +166,7 @@ local function MacroTexture(macro)
 end
 ns.MacroTexture = MacroTexture
 
-local function Upsert(name, body, perChar, texture)
+local function Upsert(name, body, perChar, texture, macro)
     texture = texture or ICON
     local owned = OwnedTable(perChar)
     local index = FindMacro(name)
@@ -165,7 +180,7 @@ local function Upsert(name, body, perChar, texture)
         return "updated"
     end
     -- an old "MB <name>" macro: rename it, so buttons on the action bars stay
-    index = FindMacro(LEGACY_PREFIX .. name)
+    index = macro and LegacyIndex(macro) or FindMacro(LEGACY_PREFIX .. name)
     if index then
         EditMacro(index, name, texture, body)
         owned[name] = true
@@ -201,7 +216,7 @@ local function Make(onlyGroup, quiet)
                     elseif #body > MAX_BODY then
                         err = "longer than " .. MAX_BODY .. " characters"
                     else
-                        result, err = Upsert(macro.name, body, group.perChar, MacroTexture(macro))
+                        result, err = Upsert(macro.name, body, group.perChar, MacroTexture(macro), macro)
                     end
                     if result then
                         count[result] = count[result] + 1
@@ -225,7 +240,7 @@ local function AddOne(group, macro)
     if InCombatLockdown() then Print("macros can't be changed in combat."); return end
     local state, body, err = Evaluate(group, macro)
     if err then Print("skipped " .. macro.name .. " (" .. err .. ")"); return end
-    local result, err2 = Upsert(macro.name, body, group.perChar, MacroTexture(macro))
+    local result, err2 = Upsert(macro.name, body, group.perChar, MacroTexture(macro), macro)
     if not result then Print("skipped " .. macro.name .. " (" .. err2 .. ")") end
     Changed()
 end
@@ -236,7 +251,7 @@ local function RemoveOne(group, macro)
     local index = FindMacro(macro.name)
     if index and owned[macro.name] then DeleteMacro(index) end
     owned[macro.name] = nil
-    local legacy = FindMacro(LEGACY_PREFIX .. macro.name)
+    local legacy = LegacyIndex(macro)
     if legacy then DeleteMacro(legacy) end
     Changed()
 end
@@ -269,7 +284,10 @@ local function OurNames()
     for name in pairs(db.owned) do names[name] = true end
     for name in pairs(charDB.owned) do names[name] = true end
     for _, group in pairs(ns.groups) do
-        for _, macro in ipairs(group.macros) do names[LEGACY_PREFIX .. macro.name] = true end
+        for _, macro in ipairs(group.macros) do
+            names[LEGACY_PREFIX .. macro.name] = true
+            for _, old in ipairs(macro.was or {}) do names[old] = true end
+        end
     end
     return names
 end
