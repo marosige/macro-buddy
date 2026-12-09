@@ -62,9 +62,12 @@ ns.groups = {
               body = "#showtooltip\n/cast !{768}" },
             { name = "MB Bear",
               body = "#showtooltip\n/cast !{9634|5487}" },
-            -- 1st press: Cat Form, 2nd press: Prowl
+            -- From any form (or none): into Cat Form, then the spell.
+            -- Already a cat: one press. From another form: the 1st press shifts,
+            -- the 2nd casts (the game applies the form change only after the press).
+            -- Prowl never toggles you out of stealth.
             { name = "MB Prowl",
-              body = "#showtooltip {5215}\n/cast [nocombat] !{768}\n/cast [nocombat] {5215}" },
+              body = "#showtooltip {5215}\n/cast !{768}\n/cast [nostealth] {5215}" },
             { name = "MB Dash",
               body = "#showtooltip {1850}\n/cast !{768}\n/cast {1850}" },
             { name = "MB Moonkin",
