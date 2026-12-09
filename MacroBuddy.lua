@@ -1,0 +1,234 @@
+--[[
+Macro Buddy
+  * /mab make: creates or updates every macro in Macros.lua that fits your
+    class (druid macros as character macros, herbalism ones as general macros).
+  * Spell names are filled in from spell IDs, so the macros work in any client language.
+  * Only macros named in Macros.lua are ever touched.
+]]
+
+local ADDON, ns = ...
+
+local ICON = 134400  -- question mark: the macro shows the icon of its #showtooltip spell
+local MAX_BODY = 255
+
+local db  -- = MacroBuddyDB, set on ADDON_LOADED
+
+local function Print(msg)
+    print("|cff66ccffMacro Buddy|r: " .. tostring(msg))
+end
+
+---------------------------------------------------------------------------
+-- Spells
+---------------------------------------------------------------------------
+
+local function SpellName(id)
+    if C_Spell and C_Spell.GetSpellName then
+        local name = C_Spell.GetSpellName(id)
+        if name then return name end
+    end
+    if GetSpellInfo then return (GetSpellInfo(id)) end
+end
+
+local function Known(id)
+    local checks = {
+        C_SpellBook and C_SpellBook.IsSpellKnown,
+        IsPlayerSpell,
+        IsSpellKnown,
+    }
+    for _, fn in ipairs(checks) do
+        if fn then
+            local ok, res = pcall(fn, id)
+            if ok and res then return true end
+        end
+    end
+    return false
+end
+
+-- "9634|5487" -> name of the first known spell, else of the last one
+local function Resolve(token)
+    local ids = {}
+    for id in token:gmatch("%d+") do ids[#ids + 1] = tonumber(id) end
+    for _, id in ipairs(ids) do
+        if Known(id) then
+            local name = SpellName(id)
+            if name then return name end
+        end
+    end
+    return SpellName(ids[#ids])
+end
+
+local function BuildBody(template)
+    local missing
+    local body = template:gsub("{([%d|]+)}", function(token)
+        local name = Resolve(token)
+        if not name then missing = token; return "" end
+        return name
+    end)
+    return body, missing
+end
+
+---------------------------------------------------------------------------
+-- Macros
+---------------------------------------------------------------------------
+
+local function PlayerClass()
+    return (select(2, UnitClass("player")))
+end
+
+local function Applies(group, macro)
+    local class = macro.class or group.class
+    return not class or class == PlayerClass()
+end
+
+local function Upsert(name, body, perChar)
+    local index = GetMacroIndexByName(name)
+    if index and index > 0 then
+        local _, _, oldBody = GetMacroInfo(index)
+        if oldBody == body then return "same" end
+        EditMacro(index, name, ICON, body)
+        return "updated"
+    end
+    local numGeneral, numChar = GetNumMacros()
+    if perChar and numChar >= (MAX_CHARACTER_MACROS or 18) then
+        return nil, "no free character macro slot"
+    end
+    if not perChar and numGeneral >= (MAX_ACCOUNT_MACROS or 120) then
+        return nil, "no free general macro slot"
+    end
+    CreateMacro(name, ICON, body, perChar == true)
+    return "created"
+end
+
+local function Make(onlyGroup, quiet)
+    if InCombatLockdown() then
+        Print("macros can't be changed in combat. Try again after the fight.")
+        return
+    end
+    local count = { created = 0, updated = 0, same = 0, skipped = 0 }
+    for _, key in ipairs(ns.groupOrder) do
+        local group = ns.groups[key]
+        if group and (not onlyGroup or onlyGroup == key) then
+            for _, macro in ipairs(group.macros) do
+                if Applies(group, macro) then
+                    local body, missing = BuildBody(macro.body)
+                    local result, err
+                    if missing then
+                        err = "unknown spell " .. missing
+                    elseif #body > MAX_BODY then
+                        err = "longer than " .. MAX_BODY .. " characters"
+                    else
+                        result, err = Upsert(macro.name, body, group.perChar)
+                    end
+                    if result then
+                        count[result] = count[result] + 1
+                    else
+                        count.skipped = count.skipped + 1
+                        Print("skipped " .. macro.name .. " (" .. err .. ")")
+                    end
+                end
+            end
+        end
+    end
+    if not quiet or count.created + count.updated + count.skipped > 0 then
+        Print(string.format("%d created, %d updated, %d unchanged, %d skipped. Open them with /macro.",
+            count.created, count.updated, count.same, count.skipped))
+    end
+end
+
+local function OurNames()
+    local names = {}
+    for _, group in pairs(ns.groups) do
+        for _, macro in ipairs(group.macros) do names[macro.name] = true end
+    end
+    return names
+end
+
+local function DeleteAll()
+    if InCombatLockdown() then
+        Print("macros can't be changed in combat.")
+        return
+    end
+    local ours, n = OurNames(), 0
+    local total = (MAX_ACCOUNT_MACROS or 120) + (MAX_CHARACTER_MACROS or 18)
+    for i = total, 1, -1 do
+        local name = GetMacroInfo(i)
+        if name and ours[name] then
+            DeleteMacro(i)
+            n = n + 1
+        end
+    end
+    Print(n .. " Macro Buddy macros deleted.")
+end
+
+local function List()
+    for _, key in ipairs(ns.groupOrder) do
+        local group = ns.groups[key]
+        local names = {}
+        for _, macro in ipairs(group.macros) do
+            if Applies(group, macro) then names[#names + 1] = macro.name end
+        end
+        if #names > 0 then
+            Print("|cffffd100" .. group.label .. "|r (/mab " .. key .. "): " .. table.concat(names, ", "))
+        end
+    end
+end
+
+---------------------------------------------------------------------------
+-- Events
+---------------------------------------------------------------------------
+
+local f = CreateFrame("Frame")
+f:RegisterEvent("ADDON_LOADED")
+f:RegisterEvent("PLAYER_ENTERING_WORLD")
+f:SetScript("OnEvent", function(_, event, arg1, arg2)
+    if event == "ADDON_LOADED" and arg1 == ADDON then
+        MacroBuddyDB = MacroBuddyDB or {}
+        db = MacroBuddyDB
+        if db.auto == nil then db.auto = false end
+    elseif event == "PLAYER_ENTERING_WORLD" and (arg1 or arg2) then
+        if not db.welcomed then
+            db.welcomed = true
+            C_Timer.After(5, function() Print("type |cffffd100/mab make|r to create your macros, |cffffd100/mab help|r for more.") end)
+        end
+        if db.auto then
+            -- the spellbook and macros are ready a moment after login
+            C_Timer.After(4, function()
+                if not InCombatLockdown() then Make(nil, true) end
+            end)
+        end
+    end
+end)
+
+---------------------------------------------------------------------------
+-- Slash commands
+---------------------------------------------------------------------------
+
+SLASH_MACROBUDDY1 = "/macrobuddy"
+SLASH_MACROBUDDY2 = "/mab"
+
+local function PrintHelp()
+    Print("commands:")
+    print("  /mab make - create / update all your macros")
+    print("  /mab druid | herb | custom - only that group")
+    print("  /mab list - which macros you would get")
+    print("  /mab delete - delete the Macro Buddy macros")
+    print("  /mab auto - update the macros at every login (now " .. (db.auto and "ON" or "OFF") .. ")")
+end
+
+SlashCmdList["MACROBUDDY"] = function(msg)
+    msg = strtrim((msg or ""):lower())
+    if msg == "make" then
+        Make()
+    elseif ns.groups[msg] then
+        Make(msg)
+    elseif msg == "list" then
+        List()
+    elseif msg == "delete" then
+        DeleteAll()
+    elseif msg == "auto" then
+        db.auto = not db.auto
+        Print("update at login " .. (db.auto and "ON" or "OFF"))
+    else
+        PrintHelp()  -- "help" and anything unknown
+    end
+end
