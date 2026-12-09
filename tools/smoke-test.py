@@ -42,6 +42,10 @@ function GetNumMacros() return 0,0 end
 function CreateMacro(n,ic,b,pc) MACROS[#MACROS+1]={name=n,icon=ic,body=b,pc=pc} end
 function DeleteMacro(i) MACROS[i]=nil end
 function InCombatLockdown() return false end
+function GetNumShapeshiftForms() return 3 end
+function GetShapeshiftFormInfo(i) return 0, false, true, ({5487, 768, 783})[i] end
+function GetCursorInfo() return "spell", 1, "spell", 774 end
+function ClearCursor() end
 function UnitClass() return "Druid","DRUID" end
 function strtrim(s) return (s:gsub("^%s+",""):gsub("%s+$","")) end
 C_Timer = {After=function() end}
@@ -81,7 +85,7 @@ lua.execute(MOCK)
 ns = lua.table()
 lua.globals().ns_ = ns
 run = lua.eval("function(src, name, ns) return assert(load(src, '@' .. name, 't', _G))('MacroBuddy', ns) end")
-for f in ("Macros.lua", "MacroBuddy.lua", "Gather.lua", "UI.lua", "Minimap.lua"):
+for f in ("Macros.lua", "MacroBuddy.lua", "Gather.lua", "UI.lua", "Builder.lua", "Minimap.lua"):
     with open(os.path.join(ROOT, f), encoding="utf-8") as fh:
         run(fh.read(), f, ns)
 
@@ -106,6 +110,19 @@ lua.execute('local g = ns_.groups.druid; ns_.AddOne(g, g.macros[1])')
 assert any(m.name == "Rejuv" for m in lua.eval("MACROS").values()), "AddOne failed"
 lua.execute('local g = ns_.groups.druid; ns_.RemoveOne(g, g.macros[1])')
 assert not any(m.name == "Rejuv" for m in lua.eval("MACROS").values()), "RemoveOne failed"
+# Form Builder: cells -> "Form N" macros
+lua.execute(r"""
+  SlashCmdList.MACROBUDDY("builder")
+  local b = MacroBuddyCharDB.builder
+  b.cells.none = {[1] = 774}; b.cells.bear = {[1] = 5487, [2] = 5221}; b.cells.cat = {[1] = 768, [2] = 5221}
+  ns_.BuilderApply(true)
+  local m = MACROS[ns_.FindMacro("Form 1")]
+  assert(m.body == "#showtooltip\n/cast [noform] Rejuvenation; [form:1] !Bear Form; [form:2] !Cat Form", m.body)
+  print(m.body)
+  b.cells.none, b.cells.bear, b.cells.cat = nil, nil, nil
+  ns_.BuilderApply(true)
+  assert(ns_.FindMacro("Form 1") == nil, "empty slot macro removed")
+""")
 lua.execute('SlashCmdList.MACROBUDDY("grass")')
 assert lua.eval("CV.groundEffectDist") == "0"
 lua.execute('SlashCmdList.MACROBUDDY("grass")')

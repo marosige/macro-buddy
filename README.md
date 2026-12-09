@@ -29,6 +29,10 @@ Made for **World of Warcraft: Forever**.
 
 ## Minimap button
 
+## Form Builder (druids)
+
+`/mab builder` or the **Form Builder** button in the window. A table of forms (No form, Bear, Aquatic, Cat, Travel, Moonkin - only the ones you know) times action bar slots (1-24, set with + / -). Drag a spell from your spellbook into a cell, right-click empties it. Every slot becomes one macro, **Form 1**, **Form 2** ...: drag them from `/macro` onto your bar once, and each button casts the spell of the form you are in (`[noform] Rejuvenation; [form:1] Maul; [form:2] Claw`). Form spells use `!`, so pressing them never leaves the form. The macros update by themselves when you edit a cell, learn a form or change spec (after combat if you are fighting).
+
 Left click opens the window, right click switches Gather mode on and off (a green check on the button shows it is on), drag moves it around the minimap. It can be hidden in the settings or with `/mab minimap`. It has no tooltip on purpose.
 
 ## Commands

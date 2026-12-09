@@ -277,6 +277,7 @@ local function RefreshIcons()
 end
 
 ns.AddOne, ns.RemoveOne, ns.Make, ns.RefreshIcons = AddOne, RemoveOne, Make, RefreshIcons
+ns.Upsert, ns.FindMacro, ns.OwnedTable, ns.PlayerClass = Upsert, FindMacro, OwnedTable, PlayerClass
 
 -- names of the macros Macro Buddy created, plus the old "MB " names
 local function OurNames()
@@ -368,6 +369,7 @@ local function PrintHelp()
     print("  /mab - open the Macro Buddy window")
     print("  /mab make - create / update all your macros")
     print("  /mab druid | herb | general | custom - only that group")
+    print("  /mab builder - druid form builder: one skill per form on every action bar slot")
     print("  /mab list - which macros you would get")
     print("  /mab delete - delete the Macro Buddy macros")
     print("  /mab gather - Gather mode: Find Herbs, no grass, auto loot, key loot (press again to go back)")
@@ -391,6 +393,8 @@ SlashCmdList["MACROBUDDY"] = function(msg)
         DeleteAll()
     elseif msg == "gather" or msg == "herbs" or msg == "grass" or msg == "autoloot" or msg == "keyloot" then
         ns.GatherCommand(msg)
+    elseif msg == "builder" then
+        if ns.ToggleBuilder then ns.ToggleBuilder() end
     elseif msg == "minimap" then
         db.minimapHide = not db.minimapHide
         Print("minimap button " .. (db.minimapHide and "hidden" or "shown"))
