@@ -1,0 +1,31 @@
+# Macro Buddy - project notes (for Claude sessions)
+
+WoW addon for **WoW Forever** (Blizzard's "Camelot" client: Classic-Era-origin content on the modern Midnight engine, `## Interface: 16001`). To be published on CurseForge.
+Owner plays a Druid with Herbalism, writes Hungarian in chat; **everything in the addon (UI, chat output, code comments, README) is English.**
+
+## Conventions (same as the sibling addons)
+- Siblings: `marosige/trainer-buddy` (slash `/trb`, the finished reference: follow its README layout, `make-zip.sh`, `.gitignore`, `.gitattributes`, MIT license) and `marosige/TankBuddy` (`/tkb`). Macro Buddy slash: `/mab`, `/macrobuddy`.
+- Repo root IS the addon folder (owner `git pull`s into `Interface/AddOns/MacroBuddy`). Push straight to `main`. Bump `## Version:` in the TOC for each release.
+- `make-zip.sh` builds the CurseForge zip into `dist/` (ignored). New game files go into its `FILES` list. Don't hand the owner zips - he pulls.
+- **It must look like Blizzard made it.** If UI is ever added: the game's own art (atlases), Blizzard's own settings list (`Settings.RegisterVerticalLayoutCategory` like Tank Buddy, canvas page like Trainer Buddy), no minimap button.
+- Few settings. **No tooltips** - everything readable from the visuals.
+- Output that needs copying never goes to chat (`CopyToClipboard` is protected): use an edit box (Ctrl+C).
+- Chat prefix `|cff66ccffMacro Buddy|r: ` (same colour as Trainer Buddy).
+- License: MIT (copied from Trainer Buddy).
+- No game access here: run `python3 tools/smoke-test.py` (lupa mock of the WoW API) after every change; the owner tests in game.
+
+## Forever / Midnight API notes
+- `_G.GetSpellInfo` is missing -> `C_Spell.GetSpellName`; spell-known check `C_SpellBook.IsSpellKnown` (fallbacks `IsPlayerSpell`, `IsSpellKnown`).
+- Forever detection: `WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT`.
+- Spells and class tables are vanilla-based, but every class was revamped: **powershifting was removed** (no powershift macro), druids got **Revive** (ID unverified; retail 50769), Dual Spec at 40. Verify spell IDs when the owner reports a "skipped ... (unknown spell N)" line.
+- Macros can't be created / edited in combat (`InCombatLockdown`). Body max 255 characters, name max 16.
+- `CreateMacro(name, icon, body, perCharacter)`; icon 134400 = question mark, so the macro shows its `#showtooltip` spell.
+
+## Design
+- `Macros.lua` = data only: groups (`druid` class DRUID per character, `herb` general, `custom` general) with `{ name, body }`. `{id}` in a body becomes the spell's localized name; `{a|b|c}` = first known, else the last one. A macro whose spell can't be resolved is skipped with a chat line.
+- Only macros named in `Macros.lua` (prefix `MB `) are ever edited or deleted.
+- `MacroBuddyDB` (account): `auto` (update at login), `welcomed`, `grass` (the player's own ground clutter CVars while clutter is hidden).
+- Owner's favourites (keep them working): ground clutter toggle for herbing (`/mab grass`, CVars `groundEffectDensity` / `groundEffectDist`), smart Travel (water / outdoors / indoors), form buttons with `!` that only shift in / across and never out, a "human form" button (`/cancelform`), stealth openers (behind: Ravage / Shred, front: Pounce / Claw).
+
+## Open questions (verify in game)
+Revive spell ID; whether the ground clutter CVars exist and accept 16 / 0 in Forever; whether Forever renamed or re-IDed any druid spell (Moonkin Form, Aquatic Form, Ravage, Pounce).

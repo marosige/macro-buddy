@@ -52,3 +52,5 @@ Copy this folder into `_forever_/Interface/AddOns/` and name it `MacroBuddy`, so
 ## For developers
 
 `./make-zip.sh` builds `dist/MacroBuddy-<version>.zip` with a single `MacroBuddy/` folder holding only the game files. Add new files to `FILES` in the script.
+
+`python3 tools/smoke-test.py` (needs `pip install lupa`) runs the addon against a mocked game API and prints every macro it would create.
