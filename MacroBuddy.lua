@@ -354,6 +354,7 @@ local function PrintHelp()
     print("  /mab delete - delete the Macro Buddy macros")
     print("  /mab gather - Gather mode: Find Herbs, no grass, auto loot, key loot (press again to go back)")
     print("  /mab herbs | grass | autoloot | keyloot - one of those switches on its own")
+    print("  /mab minimap - show / hide the minimap button")
     print("  /mab settings - the Macro Buddy settings")
     print("  /mab auto - update the macros at every login (now " .. (db.auto and "ON" or "OFF") .. ")")
 end
@@ -372,6 +373,10 @@ SlashCmdList["MACROBUDDY"] = function(msg)
         DeleteAll()
     elseif msg == "gather" or msg == "herbs" or msg == "grass" or msg == "autoloot" or msg == "keyloot" then
         ns.GatherCommand(msg)
+    elseif msg == "minimap" then
+        db.minimapHide = not db.minimapHide
+        Print("minimap button " .. (db.minimapHide and "hidden" or "shown"))
+        if ns.UpdateMinimapButton then ns.UpdateMinimapButton() end
     elseif msg == "settings" then
         if ns.OpenSettings then ns.OpenSettings() end
     elseif msg == "auto" then

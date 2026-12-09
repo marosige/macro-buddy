@@ -51,13 +51,21 @@ proxy.__index = function(t, k)
   if k == "Text" then return setmetatable({}, proxy) end   -- CheckButton.Text is a fontstring
   return function(self) return self end
 end
-function CreateFrame()
-  local f = setmetatable({}, proxy)
-  function f:SetScript(name, fn) if name == "OnEvent" then f.fn = fn end end
+function CreateFrame(_, name)
+  local f = setmetatable({scripts = {}}, proxy)
+  if name then _G[name] = f end
+  function f:SetScript(script, fn) f.scripts[script] = fn; if script == "OnEvent" then f.fn = fn end end
   FRAME = FRAME or f
   return f
 end
 UIParent = CreateFrame(); FRAME = nil
+Minimap = CreateFrame()
+function Minimap:GetWidth() return 140 end
+function Minimap:GetHeight() return 140 end
+function Minimap:GetCenter() return 100, 100 end
+function Minimap:GetEffectiveScale() return 1 end
+function GetCursorPosition() return 100, 200 end
+FRAME = nil   -- the first frame the addon creates receives ADDON_LOADED
 UISpecialFrames = {}
 function tinsert(t, v) t[#t + 1] = v end
 function tContains(t, v) for _, x in ipairs(t) do if x == v then return true end end return false end
@@ -73,7 +81,7 @@ lua.execute(MOCK)
 ns = lua.table()
 lua.globals().ns_ = ns
 run = lua.eval("function(src, name, ns) return assert(load(src, '@' .. name, 't', _G))('MacroBuddy', ns) end")
-for f in ("Macros.lua", "MacroBuddy.lua", "Gather.lua", "UI.lua"):
+for f in ("Macros.lua", "MacroBuddy.lua", "Gather.lua", "UI.lua", "Minimap.lua"):
     with open(os.path.join(ROOT, f), encoding="utf-8") as fh:
         run(fh.read(), f, ns)
 
@@ -131,6 +139,19 @@ lua.execute(r"""
   SlashCmdList.MACROBUDDY("herbs"); assert(tracking() == "Find Herbs")
   SlashCmdList.MACROBUDDY("herbs"); assert(tracking() == nil)
   ns_.RegisterSettings()
+""")
+# minimap button: left click opens the window, right click is Gather mode (green check), drag moves it
+lua.execute(r"""
+  ns_.UpdateMinimapButton()
+  local b = LibDBIcon10_MacroBuddy
+  assert(b, "minimap button exists")
+  b.scripts.OnClick(b, "RightButton"); assert(MacroBuddyDB.gather ~= nil, "right click = Gather on")
+  b.scripts.OnClick(b, "RightButton"); assert(MacroBuddyDB.gather == nil, "right click again = off")
+  b.scripts.OnClick(b, "LeftButton")
+  b.scripts.OnDragStart(b); b.scripts.OnUpdate(); b.scripts.OnDragStop(b)
+  assert(math.abs(MacroBuddyDB.minimapAngle - 90) < 0.001, "dragged straight above the centre: " .. tostring(MacroBuddyDB.minimapAngle))
+  SlashCmdList.MACROBUDDY("minimap"); assert(MacroBuddyDB.minimapHide == true)
+  SlashCmdList.MACROBUDDY("minimap"); assert(MacroBuddyDB.minimapHide == false)
 """)
 # icons: creative vs general; spell macros keep the question mark so #showtooltip decides
 def icon_of(name):

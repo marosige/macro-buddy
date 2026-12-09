@@ -27,6 +27,10 @@ Made for **World of Warcraft: Forever**.
 - Running it again updates the macros. Macro Buddy only ever changes or deletes the macros it created; if you already have a macro with the same name, yours is kept and Macro Buddy's is skipped.
 - Macro names are short (Rejuv, Travel, Cat ...) because they show on your action buttons.
 
+## Minimap button
+
+Left click opens the window, right click switches Gather mode on and off (a green check on the button shows it is on), drag moves it around the minimap. It can be hidden in the settings or with `/mab minimap`. It has no tooltip on purpose.
+
 ## Commands
 
 | Command | Action |
@@ -35,6 +39,7 @@ Made for **World of Warcraft: Forever**.
 | `/mab make` | create / update all macros for your class |
 | `/mab gather` | Gather mode on / off |
 | `/mab herbs`, `/mab grass`, `/mab autoloot`, `/mab keyloot` | one of the gathering switches |
+| `/mab minimap` | show / hide the minimap button |
 | `/mab settings` | open the settings |
 | `/mab druid`, `/mab herb`, `/mab general`, `/mab custom` | only that group |
 | `/mab list` | show which macros you would get |

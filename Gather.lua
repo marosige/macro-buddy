@@ -217,6 +217,7 @@ local function Gather()
             if saved[key] ~= nil then parts[key].restore(saved[key].v) end
         end
         ns.Print("Gather mode OFF - everything back the way it was.")
+        if ns.OnChanged then ns.OnChanged() end
         return
     end
     local saved, names = {}, {}
@@ -233,6 +234,7 @@ local function Gather()
     if next(saved) then
         db.gather = saved
         ns.Print("Gather mode ON: " .. table.concat(names, ", ") .. ". Press again to go back.")
+        if ns.OnChanged then ns.OnChanged() end
     else
         ns.Print("Gather mode has nothing to switch on (see Settings > AddOns > Macro Buddy).")
     end

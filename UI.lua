@@ -338,7 +338,10 @@ local function RegisterSettings()
         if HideUIPanel and SettingsPanel then HideUIPanel(SettingsPanel) end
         if not (window and window:IsShown()) then ns.ToggleWindow() end
     end)
-    local creative = Check(open, -8, "Creative icons (a fitting picture for each macro; off: one general icon per kind)",
+    local minimap = Check(open, -8, "Show the minimap button (left click: window, right click: Gather mode)",
+        function() return not db.minimapHide end,
+        function(v) db.minimapHide = not v; if ns.UpdateMinimapButton then ns.UpdateMinimapButton() end end)
+    local creative = Check(minimap, 0, "Creative icons (a fitting picture for each macro; off: one general icon per kind)",
         function() return db.creativeIcons ~= false end,
         function(v) db.creativeIcons = v; ns.RefreshIcons() end)
 

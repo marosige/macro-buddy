@@ -7,7 +7,7 @@ Owner plays a Druid with Herbalism, writes Hungarian in chat; **everything in th
 - Siblings: `marosige/trainer-buddy` (slash `/trb`, the finished reference: follow its README layout, `make-zip.sh`, `.gitignore`, `.gitattributes`, MIT license) and `marosige/TankBuddy` (`/tkb`). Macro Buddy slash: `/mab`, `/macrobuddy`.
 - Repo root IS the addon folder (owner `git pull`s into `Interface/AddOns/MacroBuddy`). Push straight to `main`. Bump `## Version:` in the TOC for each release.
 - `make-zip.sh` builds the CurseForge zip into `dist/` (ignored). New game files go into its `FILES` list. Don't hand the owner zips - he pulls.
-- **It must look like Blizzard made it.** If UI is ever added: the game's own art (atlases), Blizzard's own settings list (`Settings.RegisterVerticalLayoutCategory` like Tank Buddy, canvas page like Trainer Buddy), no minimap button.
+- **It must look like Blizzard made it.** If UI is ever added: the game's own art (atlases), Blizzard's own settings list (`Settings.RegisterVerticalLayoutCategory` like Tank Buddy, canvas page like Trainer Buddy), a minimap button is allowed here (owner asked for one like Blobs' button): `Minimap.lua`, named `LibDBIcon10_MacroBuddy` so button collectors find it, left click window, right click Gather mode, drag around the edge (`MacroBuddyDB.minimapAngle`, `minimapHide`); NO tooltip (a green check on the button shows Gather mode).
 - Few settings. **No tooltips** - everything readable from the visuals.
 - Output that needs copying never goes to chat (`CopyToClipboard` is protected): use an edit box (Ctrl+C).
 - Chat prefix `|cff66ccffMacro Buddy|r: ` (same colour as Trainer Buddy).
