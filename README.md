@@ -10,6 +10,7 @@ Made for **World of Warcraft: Forever**.
 
 - **The Macro Buddy window** (`/mab`, or Settings > AddOns > Macro Buddy): one tab per group (General, Druid, Herbalism, ...), every macro with its icon and a short description of what it does, and an **Add** / **Update** / **Remove** button for each. **Add all** does a whole tab at once. The **Settings** button in the window opens the settings page, and the settings page has an **Open Macro Buddy** button back. Then drag the macro from `/macro` onto your action bar.
 
+- Spell names in the descriptions are links: hover one to see the spell. Macros you already have (added or outdated) are listed first in each tab; switch that off in the settings if you prefer the fixed order.
 - **Druid macros** (character macros):
   - Form buttons that put you into a form or switch you over, but never toggle you out: Cat, Bear (Dire Bear once you know it), Moonkin, and a smart Travel (water: Aquatic Form, outdoors: Travel Form, indoors: Cat Form).
   - A "Formless" button that drops any form and dismounts you.
@@ -26,6 +27,10 @@ Made for **World of Warcraft: Forever**.
 - Spell names are filled in from spell IDs (a macro whose spell does not exist is skipped), so the macros work in any client language, and Bear picks Dire Bear Form once you know it.
 - Running it again updates the macros. Macro Buddy only ever changes or deletes the macros it created; if you already have a macro with the same name, yours is kept and Macro Buddy's is skipped.
 - Macro names are short (Rejuv, Travel, Cat ...) because they show on your action buttons.
+
+## Smart Cast (every class)
+
+The **Smart Cast** tab (any class): four rows, each one macro. Drag a spell from your spellbook into the slot, then tick who it should go to: **Mouseover**, **Focus**, **Alt: me** (yourself while Alt is held) and **Enemy spell** (otherwise a friendly / heal spell). You get e.g. `/cast [mod:alt,@player][@mouseover,help,nodead][@focus,help,nodead][] Rejuvenation`, named after the spell (or any name you type). Right-click empties a slot and removes the macro.
 
 ## Minimap button
 

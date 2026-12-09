@@ -20,6 +20,34 @@ local selected            -- key of the selected group
 local offset = 0          -- first visible macro (0-based)
 local current = {}        -- macros shown in the selected tab
 
+-- spells that appear in a macro (its {id} tokens and its icon spell): name -> id
+local function MacroSpells(macro)
+    local list, seen = {}, {}
+    local function add(id)
+        local name = id and ns.SpellName(id)
+        if name and not seen[name] then seen[name] = true; list[#list + 1] = { name = name, id = id } end
+    end
+    for token in macro.body:gmatch("{([^}]+)}") do
+        for part in token:gmatch("[^|]+") do add(tonumber(part)) end
+    end
+    add(macro.icon)
+    table.sort(list, function(a, b) return #a.name > #b.name end)   -- Dire Bear Form before Bear Form
+    return list
+end
+
+-- spell names in the description become links (hover shows the spell)
+local function LinkSpells(macro, text)
+    local list = MacroSpells(macro)
+    for i, spell in ipairs(list) do
+        local pattern = spell.name:gsub("%p", "%%%0")
+        text = text:gsub(pattern, "\1" .. i .. "\2")
+    end
+    return (text:gsub("\1(%d+)\2", function(i)
+        local spell = list[tonumber(i)]
+        return "|cff1a4f8f|Hspell:" .. spell.id .. "|h" .. spell.name .. "|h|r"
+    end))
+end
+
 local function HasAtlas(name)
     return C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) ~= nil
 end
@@ -58,6 +86,7 @@ local function VisibleGroups()
         end
     end
     if ns.PlayerClass() == "DRUID" then list[#list + 1] = "builder" end
+    list[#list + 1] = "smart"
     return list
 end
 
@@ -88,6 +117,8 @@ local function Refresh()
         b.key = key
         if key == "builder" then
             b:SetText("Form Builder")
+        elseif key == "smart" then
+            b:SetText("Smart Cast")
         else
             local added, total = 0, 0
             for _, macro in ipairs(ns.groups[key].macros) do
@@ -105,14 +136,16 @@ local function Refresh()
     for i = #keys + 1, #tabButtons do tabButtons[i]:Hide() end
 
     -- the Form Builder tab replaces the macro list
-    local builderTab = selected == "builder"
-    window.list:SetShown(not builderTab)
+    local panelTab = selected == "builder" or selected == "smart"
+    window.list:SetShown(not panelTab)
     window.slider:SetShown(false)
-    window.addAll:SetShown(not builderTab)
-    window.hint:SetShown(not builderTab)
-    if window.builderPanel then window.builderPanel:SetShown(builderTab) end
-    if builderTab then
-        if ns.BuilderRefresh then ns.BuilderRefresh() end
+    window.addAll:SetShown(not panelTab)
+    window.hint:SetShown(not panelTab)
+    if window.builderPanel then window.builderPanel:SetShown(selected == "builder") end
+    if window.smartPanel then window.smartPanel:SetShown(selected == "smart") end
+    if panelTab then
+        if selected == "builder" and ns.BuilderRefresh then ns.BuilderRefresh() end
+        if selected == "smart" and ns.SmartRefresh then ns.SmartRefresh() end
         return
     end
 
@@ -120,6 +153,18 @@ local function Refresh()
     wipe(current)
     for _, macro in ipairs(group.macros) do
         if ns.Applies(group, macro) then current[#current + 1] = macro end
+    end
+    -- macros you already have (added / outdated) first, unless switched off in the settings
+    if MacroBuddyDB.activeFirst ~= false then
+        local have, rest = {}, {}
+        for _, macro in ipairs(current) do
+            local state = ns.Evaluate(group, macro)
+            local list = (state == "same" or state == "outdated") and have or rest
+            list[#list + 1] = macro
+        end
+        wipe(current)
+        for _, macro in ipairs(have) do current[#current + 1] = macro end
+        for _, macro in ipairs(rest) do current[#current + 1] = macro end
     end
     local maxOffset = math.max(0, #current - ROWS)
     offset = math.min(offset, maxOffset)
@@ -141,7 +186,8 @@ local function Refresh()
             row.macro, row.group = macro, group
             row.icon:SetTexture(IconOf(macro))
             row.name:SetText(macro.name)
-            row.desc:SetText(macro.desc)
+            row.desc:Clear()
+            row.desc:AddMessage(LinkSpells(macro, macro.desc), 0.15, 0.09, 0.03)
             row.button:SetText(BUTTON_TEXT[state] or state)
             row.button:SetEnabled(not combat and (state == "new" or state == "outdated" or state == "same"))
             row.check:SetShown(state == "same")
@@ -197,12 +243,24 @@ local function CreateRow(i)
     row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 10, 0)
     row.name:SetJustifyH("LEFT")
 
-    row.desc = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    -- a message frame, so spell names in the text can be hovered
+    row.desc = CreateFrame("ScrollingMessageFrame", nil, row)
     row.desc:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -3)
     row.desc:SetPoint("RIGHT", row.button, "LEFT", -34, 0)
+    row.desc:SetHeight(46)
+    row.desc:SetFontObject(GameFontHighlightSmall)
     row.desc:SetJustifyH("LEFT")
-    row.desc:SetJustifyV("TOP")
-    row.desc:SetTextColor(0.15, 0.09, 0.03)
+    row.desc:SetFading(false)
+    row.desc:SetMaxLines(8)
+    pcall(row.desc.SetInsertMode, row.desc, "TOP")
+    row.desc:EnableMouseWheel(false)
+    row.desc:SetHyperlinksEnabled(true)
+    row.desc:SetScript("OnHyperlinkEnter", function(self, link)
+        GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+        GameTooltip:SetHyperlink(link)
+        GameTooltip:Show()
+    end)
+    row.desc:SetScript("OnHyperlinkLeave", function() GameTooltip:Hide() end)
     return row
 end
 
@@ -300,6 +358,13 @@ local function CreateWindow()
         window.builderPanel = panel
     end
 
+    if ns.CreateSmartPanel then
+        local panel = ns.CreateSmartPanel(window)
+        panel:SetPoint("TOPLEFT", window.list, "TOPLEFT", 0, 0)
+        panel:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -20, 50)
+        window.smartPanel = panel
+    end
+
     window.hint = window:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     window.hint:SetPoint("LEFT", window.settings, "RIGHT", 12, 0)
     window.hint:SetPoint("RIGHT", window.addAll, "LEFT", -10, 0)
@@ -393,8 +458,12 @@ local function RegisterSettings()
         function() return db.creativeIcons ~= false end,
         function(v) db.creativeIcons = v; ns.RefreshIcons() end)
 
+    local first = Check(creative, 0, "Show the macros you already have at the top of each tab",
+        function() return db.activeFirst ~= false end,
+        function(v) db.activeFirst = v; if ns.OnChanged then ns.OnChanged() end end)
+
     -- Gather mode
-    local head2 = Section("Gather mode (the Gather macro)", creative, -14)
+    local head2 = Section("Gather mode (the Gather macro)", first, -14)
     local last = head2
     local first = true
     local labels = {

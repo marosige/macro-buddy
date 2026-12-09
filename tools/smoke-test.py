@@ -85,7 +85,7 @@ lua.execute(MOCK)
 ns = lua.table()
 lua.globals().ns_ = ns
 run = lua.eval("function(src, name, ns) return assert(load(src, '@' .. name, 't', _G))('MacroBuddy', ns) end")
-for f in ("Macros.lua", "MacroBuddy.lua", "Gather.lua", "UI.lua", "Builder.lua", "Minimap.lua"):
+for f in ("Macros.lua", "MacroBuddy.lua", "Gather.lua", "UI.lua", "Builder.lua", "SmartCast.lua", "Minimap.lua"):
     with open(os.path.join(ROOT, f), encoding="utf-8") as fh:
         run(fh.read(), f, ns)
 
@@ -125,6 +125,18 @@ lua.execute(r"""
   b.macros = {}
   ns_.BuilderApply(true)
   assert(ns_.FindMacro("Fight") == nil, "deleted macro removed")
+""")
+# Smart Cast: a spell in a slot becomes a macro, emptying the slot removes it
+lua.execute(r"""
+  local s = MacroBuddyCharDB.smart
+  assert(s, "smart db")
+  s.rows[1] = {spell = 774, mouseover = true, focus = true, alt = true}
+  ns_.SmartApply(true)
+  local m = MACROS[ns_.FindMacro("Rejuvenation")]
+  assert(m.body == "#showtooltip\n/cast [mod:alt,@player][@mouseover,help,nodead][@focus,help,nodead][] Rejuvenation", m.body)
+  s.rows[1] = {mouseover = true}
+  ns_.SmartApply(true)
+  assert(ns_.FindMacro("Rejuvenation") == nil, "emptied slot removes the macro")
 """)
 lua.execute('SlashCmdList.MACROBUDDY("grass")')
 assert lua.eval("CV.groundEffectDist") == "0"

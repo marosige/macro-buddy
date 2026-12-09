@@ -8,7 +8,7 @@ set -euo pipefail
 
 ADDON=MacroBuddy
 # everything that goes into the zip; add new textures / Lua files here
-FILES=(MacroBuddy.toc Macros.lua MacroBuddy.lua Gather.lua UI.lua Builder.lua Minimap.lua icon.tga paper.tga)
+FILES=(MacroBuddy.toc Macros.lua MacroBuddy.lua Gather.lua UI.lua Builder.lua SmartCast.lua Minimap.lua icon.tga paper.tga)
 
 cd "$(dirname "$0")"
 
