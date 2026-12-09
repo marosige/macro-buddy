@@ -84,15 +84,15 @@
       <feDisplacementMap in="SourceGraphic" in2="t" scale="5" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
   
-    <linearGradient id="parch" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ead9a6"/><stop offset="0.6" stop-color="#cdb272"/><stop offset="1" stop-color="#9c8048"/>
+    <linearGradient id="keytop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e9e6dc"/><stop offset="0.55" stop-color="#bdb9ab"/><stop offset="1" stop-color="#8a8678"/>
     </linearGradient>
-    <linearGradient id="roll" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#f3e6b8"/><stop offset="0.45" stop-color="#cdb272"/><stop offset="1" stop-color="#7d6232"/>
+    <linearGradient id="keyside" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a766a"/><stop offset="1" stop-color="#3a372f"/>
     </linearGradient>
-    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8fd04a"/><stop offset="1" stop-color="#2f7a24"/>
-    </linearGradient>
+    <radialGradient id="keydish" cx="0.5" cy="0.4" r="0.7">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.22"/><stop offset="1" stop-color="#000" stop-opacity="0.18"/>
+    </radialGradient>
 
   </defs>
 
@@ -100,50 +100,34 @@
     <rect width="512" height="512" fill="url(#bg)"/>
     <rect width="512" height="512" filter="url(#mottle)" opacity="0.55"/>
 
-    <g transform="translate(4 -22) scale(1.07) rotate(8 256 256)" filter="url(#rough)">
-      <path d="M130 90 L384 90 L384 440 L130 440 Z" fill="#000" opacity="0.55" filter="url(#shadow)" transform="translate(14 22)"/>
-      <!-- sheet -->
-      <path d="M142 96 L370 96 L370 410 L142 410 Z" fill="url(#parch)" stroke="#24120a" stroke-width="5" stroke-linejoin="round"/>
-      <path d="M142 96 L370 96 L370 410 L142 410 Z" fill="#000" filter="url(#stain)" opacity="0.55"/>
-      <path d="M142 96 L370 96 L370 410 L142 410 Z" fill="#000" filter="url(#scuff)" opacity="0.4"/>
-      <path d="M150 104 L250 104 L150 200 Z" fill="#fff" opacity="0.16"/>
-      <!-- macro text lines -->
-      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M168 276 L186 286 L168 296" stroke="#2f7a24" stroke-width="7"/>
-        <path d="M204 286 L330 286" stroke="#3a2410" stroke-width="7"/>
-        <path d="M168 322 L186 332 L168 342" stroke="#2f7a24" stroke-width="7"/>
-        <path d="M204 332 L300 332" stroke="#3a2410" stroke-width="7"/>
-        <path d="M168 368 L186 378 L168 388" stroke="#2f7a24" stroke-width="7"/>
-        <path d="M204 378 L322 378" stroke="#3a2410" stroke-width="7"/>
-      </g>
-      <!-- rolled ends -->
-      <rect x="122" y="66" width="268" height="50" rx="25" fill="url(#roll)" stroke="#24120a" stroke-width="5"/>
-      <rect x="122" y="66" width="268" height="50" rx="25" fill="#000" filter="url(#leather)" opacity="0.25"/>
-      <path d="M146 78 L366 78" stroke="#fff" stroke-width="4" opacity="0.4" stroke-linecap="round"/>
-      <ellipse cx="136" cy="91" rx="9" ry="14" fill="#7d6232" stroke="#24120a" stroke-width="3"/>
-      <ellipse cx="376" cy="91" rx="9" ry="14" fill="#7d6232" stroke="#24120a" stroke-width="3"/>
-      <rect x="122" y="390" width="268" height="50" rx="25" fill="url(#roll)" stroke="#24120a" stroke-width="5"/>
-      <rect x="122" y="390" width="268" height="50" rx="25" fill="#000" filter="url(#leather)" opacity="0.25"/>
-      <path d="M146 402 L366 402" stroke="#fff" stroke-width="4" opacity="0.4" stroke-linecap="round"/>
-      <ellipse cx="136" cy="415" rx="9" ry="14" fill="#7d6232" stroke="#24120a" stroke-width="3"/>
-      <ellipse cx="376" cy="415" rx="9" ry="14" fill="#7d6232" stroke="#24120a" stroke-width="3"/>
-      <rect x="122" y="66" width="268" height="374" rx="25" fill="none"/>
-      <!-- druid leaf on a ribbon -->
-      <path d="M352 392 Q372 372 392 380 Q386 408 356 414 Z" fill="url(#leaf)" stroke="#24120a" stroke-width="4" stroke-linejoin="round" transform="translate(6 -20)"/>
-      <path d="M356 404 Q372 392 388 386" stroke="#d6f2a0" stroke-width="2.5" fill="none" stroke-linecap="round" transform="translate(6 -20)"/>
+    <g transform="translate(2 -4) rotate(-7 256 256)" filter="url(#rough)">
+      <rect x="92" y="110" width="332" height="332" rx="44" fill="#000" opacity="0.55" filter="url(#shadow)" transform="translate(14 22)"/>
+      <!-- key sides -->
+      <rect x="86" y="118" width="340" height="332" rx="48" fill="url(#keyside)" stroke="#1b1914" stroke-width="6"/>
+      <path d="M100 400 Q256 430 412 400" stroke="#1b1914" stroke-width="3" opacity="0.5" fill="none"/>
+      <!-- key top -->
+      <rect x="100" y="86" width="312" height="318" rx="40" fill="url(#keytop)" stroke="#1b1914" stroke-width="6"/>
+      <rect x="100" y="86" width="312" height="318" rx="40" fill="#000" filter="url(#stain)" opacity="0.45"/>
+      <rect x="100" y="86" width="312" height="318" rx="40" fill="#000" filter="url(#scuff)" opacity="0.4"/>
+      <!-- dished surface -->
+      <rect x="124" y="108" width="264" height="272" rx="30" fill="url(#keydish)" stroke="#6d6a5d" stroke-width="3" opacity="0.9"/>
+      <path d="M118 98 L300 98 L118 230 Z" fill="#fff" opacity="0.2"/>
+      <path d="M112 96 L398 96" stroke="#fff" stroke-width="3" opacity="0.5" stroke-linecap="round"/>
+      <!-- the usual key legend, small, under the face -->
+      <path d="M200 338 L312 338" stroke="#4a463c" stroke-width="9" stroke-linecap="round" opacity="0.85"/>
     </g>
 
-    <g transform="translate(4 -22) scale(1.07) rotate(8 256 256)">
-      <ellipse cx="216" cy="190" rx="31" ry="37" fill="url(#eyew)" stroke="#24120a" stroke-width="5"/>
-      <ellipse cx="296" cy="190" rx="31" ry="37" fill="url(#eyew)" stroke="#24120a" stroke-width="5"/>
-      <circle cx="222" cy="198" r="16" fill="url(#iris)"/><circle cx="302" cy="198" r="16" fill="url(#iris)"/>
+    <g transform="translate(2 -4) rotate(-7 256 256)">
+      <ellipse cx="206" cy="224" rx="35" ry="42" fill="url(#eyew)" stroke="#1b1914" stroke-width="5"/>
+      <ellipse cx="306" cy="224" rx="35" ry="42" fill="url(#eyew)" stroke="#1b1914" stroke-width="5"/>
+      <circle cx="214" cy="233" r="17" fill="url(#iris)"/><circle cx="314" cy="233" r="17" fill="url(#iris)"/>
       <g fill="none" stroke-linecap="round" filter="url(#fuzz)">
-        <path d="M190 140 Q216 118 242 134 M274 134 Q300 118 326 140" stroke="#140802" stroke-width="18" opacity="0.5" transform="translate(0 3)"/>
-        <path d="M190 140 Q216 118 242 134 M274 134 Q300 118 326 140" stroke="#1a0a03" stroke-width="17"/>
-        <path d="M190 140 Q216 118 242 134 M274 134 Q300 118 326 140" stroke="#a87a42" stroke-width="10"/>
-        <path d="M190 140 Q216 118 242 134 M274 134 Q300 118 326 140" stroke="#d9b077" stroke-width="3.5" transform="translate(0 -2.2)" opacity="0.8"/>
+        <path d="M172 164 Q204 140 238 158 M274 158 Q308 140 340 164" stroke="#0e0d0a" stroke-width="18" opacity="0.5" transform="translate(0 3)"/>
+        <path d="M172 164 Q204 140 238 158 M274 158 Q308 140 340 164" stroke="#1b1914" stroke-width="17"/>
+        <path d="M172 164 Q204 140 238 158 M274 158 Q308 140 340 164" stroke="#6b665a" stroke-width="10"/>
+        <path d="M172 164 Q204 140 238 158 M274 158 Q308 140 340 164" stroke="#aaa597" stroke-width="3.5" transform="translate(0 -2.2)" opacity="0.8"/>
       </g>
-      <circle cx="228" cy="190" r="6" fill="#fff"/><circle cx="308" cy="190" r="6" fill="#fff"/>
+      <circle cx="222" cy="224" r="6" fill="#fff"/><circle cx="322" cy="224" r="6" fill="#fff"/>
     </g>
 
     <!-- grain over everything -->
