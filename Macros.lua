@@ -50,6 +50,9 @@ ns.groups = {
             -- Combat res on a dead mouseover / target friend
             { name = "MB Rebirth",
               body = "#showtooltip\n/cast [@mouseover,help,dead][help,dead] {20484}" },
+            -- Out-of-combat res (new in Forever; skipped if the spell ID differs)
+            { name = "MB Revive",
+              body = "#showtooltip\n/cast [@mouseover,help,dead][help,dead] {50769}" },
             -- Enemy under the mouse, else your target
             { name = "MB Roots",
               body = "#showtooltip\n/cast [@mouseover,harm,nodead][] {339}" },
@@ -67,9 +70,6 @@ ns.groups = {
             -- Smart travel: water -> Aquatic, outdoors -> Travel, indoors -> Cat
             { name = "MB Travel",
               body = "#showtooltip\n/cast [swimming] {1066}; [outdoors] {783}; !{768}" },
-            -- Powershift: breaks roots / slows, refills energy with Furor
-            { name = "MB Powershift",
-              body = "#showtooltip {768}\n/cancelform\n/cast {768}" },
         },
     },
 

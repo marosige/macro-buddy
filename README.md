@@ -6,10 +6,10 @@ Made for **World of Warcraft: Forever**.
 
 ## Features
 
-- **Druid macros** (character macros): mouseover heals and buffs (Rejuvenation, Regrowth, Healing Touch, Swiftmend, Innervate, Remove Curse, Abolish Poison, Mark of the Wild, Thorns) that fall back to your target and then to yourself, Rebirth on a dead friend, mouseover Entangling Roots, Cat / Bear forms that never toggle you out, Prowl, Dash, a smart travel macro (water: Aquatic Form, outdoors: Travel Form, indoors: Cat Form) and Powershift.
+- **Druid macros** (character macros): mouseover heals and buffs (Rejuvenation, Regrowth, Healing Touch, Swiftmend, Innervate, Remove Curse, Abolish Poison, Mark of the Wild, Thorns) that fall back to your target and then to yourself, Rebirth and Revive on a dead friend, mouseover Entangling Roots, Cat / Bear forms that never toggle you out, Prowl, Dash, a smart travel macro (water: Aquatic Form, outdoors: Travel Form, indoors: Cat Form) (Forever removed powershifting, so there is no powershift macro).
 - **Herbalism macros** (general macros): Find Herbs and an auto loot toggle.
 - **Your own macros**: add them to the `custom` group in `Macros.lua`.
-- Spell names are filled in from spell IDs, so the macros work in any client language, and Bear picks Dire Bear Form once you know it.
+- Spell names are filled in from spell IDs (a macro whose spell does not exist is skipped), so the macros work in any client language, and Bear picks Dire Bear Form once you know it.
 - Running it again updates the macros. Only macros named in `Macros.lua` (the `MB ` ones) are ever changed or deleted.
 
 ## Commands
