@@ -6,8 +6,13 @@ Made for **World of Warcraft: Forever**.
 
 ## Features
 
-- **Druid macros** (character macros): mouseover heals and buffs (Rejuvenation, Regrowth, Healing Touch, Swiftmend, Innervate, Remove Curse, Abolish Poison, Mark of the Wild, Thorns) that fall back to your target and then to yourself, Rebirth and Revive on a dead friend, mouseover Entangling Roots, Cat / Bear forms that never toggle you out, Prowl, Dash, a smart travel macro (water: Aquatic Form, outdoors: Travel Form, indoors: Cat Form) (Forever removed powershifting, so there is no powershift macro).
-- **Herbalism macros** (general macros): Find Herbs and an auto loot toggle.
+- **Druid macros** (character macros):
+  - Form buttons that put you into a form or switch you over, but never toggle you out: Cat, Bear (Dire Bear once you know it), Moonkin, and a smart Travel (water: Aquatic Form, outdoors: Travel Form, indoors: Cat Form).
+  - A "human form" button that drops any form.
+  - Cat openers that pick the stealth version while prowling: behind the target Ravage / Shred, in front Pounce / Claw.
+  - Mouseover heals and buffs (Rejuvenation, Regrowth, Healing Touch, Swiftmend, Innervate, Remove Curse, Abolish Poison, Mark of the Wild, Thorns) that fall back to your target and then to yourself; Rebirth and Revive on a dead friend; mouseover Entangling Roots; Prowl; Dash.
+  - Forever removed powershifting, so there is no powershift macro.
+- **Herbalism macros** (general macros): a ground clutter toggle that hides grass and small plants so herbs stand out (press again to get your own settings back), Find Herbs and an auto loot toggle.
 - **Your own macros**: add them to the `custom` group in `Macros.lua`.
 - Spell names are filled in from spell IDs (a macro whose spell does not exist is skipped), so the macros work in any client language, and Bear picks Dire Bear Form once you know it.
 - Running it again updates the macros. Only macros named in `Macros.lua` (the `MB ` ones) are ever changed or deleted.
@@ -20,6 +25,7 @@ Made for **World of Warcraft: Forever**.
 | `/mab druid`, `/mab herb`, `/mab custom` | only that group |
 | `/mab list` | show which macros you would get |
 | `/mab delete` | delete the Macro Buddy macros |
+| `/mab grass` | hide / show grass and ground clutter |
 | `/mab auto` | update the macros at every login |
 | `/mab help` | list all commands |
 

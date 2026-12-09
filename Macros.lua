@@ -67,9 +67,23 @@ ns.groups = {
               body = "#showtooltip {5215}\n/cast [nocombat] !{768}\n/cast [nocombat] {5215}" },
             { name = "MB Dash",
               body = "#showtooltip {1850}\n/cast !{768}\n/cast {1850}" },
-            -- Smart travel: water -> Aquatic, outdoors -> Travel, indoors -> Cat
+            { name = "MB Moonkin",
+              body = "#showtooltip\n/cast !{24858}" },
+            -- Smart travel: water -> Aquatic, outdoors -> Travel, indoors -> Cat.
+            -- Never toggles you out either.
             { name = "MB Travel",
-              body = "#showtooltip\n/cast [swimming] {1066}; [outdoors] {783}; !{768}" },
+              body = "#showtooltip\n/cast [swimming] !{1066}; [outdoors] !{783}; !{768}" },
+            -- "Human form": drops any form (shows the Healing Touch icon)
+            { name = "MB Caster",
+              body = "#showtooltip {5185}\n/cancelform" },
+
+            -- Cat openers: the stronger stealth version while prowling, the normal one otherwise
+            -- Behind the target: Ravage in stealth, else Shred
+            { name = "MB Behind",
+              body = "#showtooltip\n/cast [stealth] {6785}; {5221}" },
+            -- In front of the target: Pounce in stealth, else Claw
+            { name = "MB Front",
+              body = "#showtooltip\n/cast [stealth] {9005}; {1082}" },
         },
     },
 
@@ -78,6 +92,9 @@ ns.groups = {
         label = "Herbalism",
         perChar = false,
         macros = {
+            -- Hides grass and other ground clutter so herbs stand out; press again to restore
+            { name = "MB Grass",
+              body = "#showtooltip {2383}\n/mab grass" },
             { name = "MB Find Herbs",
               body = "#showtooltip\n/cast {2383}" },
             { name = "MB Auto Loot",

@@ -174,6 +174,46 @@ local function List()
 end
 
 ---------------------------------------------------------------------------
+-- Ground clutter toggle (herbalism)
+---------------------------------------------------------------------------
+
+-- the values used while clutter is hidden; the player's own values are kept in db.grass
+local NO_CLUTTER = { groundEffectDensity = "16", groundEffectDist = "0" }
+
+local function GetCVarValue(name)
+    if C_CVar and C_CVar.GetCVar then return C_CVar.GetCVar(name) end
+    return GetCVar(name)
+end
+
+local function SetCVarValue(name, value)
+    if C_CVar and C_CVar.SetCVar then return C_CVar.SetCVar(name, value) end
+    return SetCVar(name, value)
+end
+
+local function ToggleGrass()
+    if db.grass then
+        for name, value in pairs(db.grass) do SetCVarValue(name, value) end
+        db.grass = nil
+        Print("ground clutter ON")
+    else
+        local saved = {}
+        for name, value in pairs(NO_CLUTTER) do
+            local current = GetCVarValue(name)
+            if current then
+                saved[name] = current
+                SetCVarValue(name, value)
+            end
+        end
+        if next(saved) then
+            db.grass = saved
+            Print("ground clutter OFF - herbs are easier to spot")
+        else
+            Print("this client has no ground clutter settings.")
+        end
+    end
+end
+
+---------------------------------------------------------------------------
 -- Events
 ---------------------------------------------------------------------------
 
@@ -212,6 +252,7 @@ local function PrintHelp()
     print("  /mab druid | herb | custom - only that group")
     print("  /mab list - which macros you would get")
     print("  /mab delete - delete the Macro Buddy macros")
+    print("  /mab grass - hide / show grass and ground clutter")
     print("  /mab auto - update the macros at every login (now " .. (db.auto and "ON" or "OFF") .. ")")
 end
 
@@ -225,6 +266,8 @@ SlashCmdList["MACROBUDDY"] = function(msg)
         List()
     elseif msg == "delete" then
         DeleteAll()
+    elseif msg == "grass" then
+        ToggleGrass()
     elseif msg == "auto" then
         db.auto = not db.auto
         Print("update at login " .. (db.auto and "ON" or "OFF"))
