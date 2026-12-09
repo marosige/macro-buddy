@@ -10,8 +10,11 @@ A macro:
     desc  = short description shown in the Macro Buddy window
     icon  = spell ID whose icon the window shows (optional)
     item  = item ID whose icon the window shows (optional)
-    texture = icon of the macro itself (optional), e.g. "INV_Misc_Note_01" or a path
-            under Interface/Icons; default: the #showtooltip icon
+    texture = a fitting icon of its own for the macro (optional, path or { item = id });
+              used when "Creative icons" is on and the macro has no #showtooltip
+    cat   = the kind of macro (emote, command, marker, gather): the general icon of
+            that kind is used otherwise (see ns.categoryIcons); no #showtooltip
+            and no kind: the general question mark
     body  = macro text (max 255 characters).
             {774}        -> name of spell 774 in your client's language
             {9634|5487}  -> the first of these spells you know; if none, the last one
@@ -24,6 +27,16 @@ A group:
 
 Spell IDs: the number in a Wowhead Classic URL, e.g. .../spell=774/...
 ]]
+
+-- One general icon per kind of macro; used for macros without a #showtooltip when
+-- "Creative icons" is off, and for those without a creative icon of their own.
+-- A path, or { item = id } / { spell = id }. Anything else gets the question mark.
+ns.categoryIcons = {
+    emote   = "Interface\\GossipFrame\\ChatBubbleGossipIcon",
+    command = "Interface\\Icons\\INV_Misc_Gear_01",
+    marker  = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8",
+    gather  = { item = 2447 },
+}
 
 ns.groupOrder = { "general", "druid", "herb", "custom" }
 
@@ -122,16 +135,24 @@ ns.groups = {
         label = "Herbalism",
         perChar = false,
         macros = {
+            -- Everything for gathering in one button; press again to go back to how you were.
+            -- What it includes: Settings > AddOns > Macro Buddy.
+            { name = "Gather", icon = 2383,
+              desc = "Ultimate gathering: Find Herbs on, grass hidden, auto loot on, loot with a key press. Press again and everything is back the way it was.",
+              body = "#showtooltip {2383}\n/mab gather" },
+            { name = "Find Herbs", icon = 2383,
+              desc = "Turns the Find Herbs minimap tracking on or off.",
+              body = "#showtooltip {2383}\n/mab herbs" },
             -- Hides grass and other ground clutter so herbs stand out; press again to restore
             { name = "Grass", icon = 2383,
               desc = "Hides grass and small ground clutter so herbs stand out. Press again to get your own settings back.",
               body = "#showtooltip {2383}\n/mab grass" },
-            { name = "Find Herbs", icon = 2383,
-              desc = "Turns the Find Herbs minimap tracking on.",
-              body = "#showtooltip\n/cast {2383}" },
-            { name = "Auto Loot", 
-              desc = "Switches auto loot on or off, handy while gathering.",
-              body = "/run local on=GetCVar('autoLootDefault')=='1' SetCVar('autoLootDefault',on and '0' or '1') print('Auto loot: '..(on and 'OFF' or 'ON'))" },
+            { name = "Auto Loot", cat = "gather", texture = "Interface\\Icons\\INV_Misc_Bag_08",
+              desc = "Switches auto loot on or off.",
+              body = "/mab autoloot" },
+            { name = "Key Loot", cat = "gather", texture = "Interface\\Icons\\INV_Misc_Key_03",
+              desc = "Loot and gather with your Interact key: stand next to a node and press the key. Switches it on or off.",
+              body = "/mab keyloot" },
         },
     },
 
@@ -144,73 +165,73 @@ ns.groups = {
             { name = "Hearth", item = 6948,
               desc = "Uses your Hearthstone.",
               body = "#showtooltip\n/use item:6948" },
-            { name = "Dismount", texture = "INV_Misc_Note_01",
+            { name = "Dismount", cat = "command", texture = "Interface\\Icons\\Ability_Mount_RidingHorse",
               desc = "Gets you off your mount.",
               body = "/dismount" },
-            { name = "Sit", texture = "INV_Misc_Note_01",
+            { name = "Sit", cat = "command",
               desc = "Sits down.",
               body = "/sit" },
-            { name = "Mark Skull", texture = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8",
+            { name = "Mark Skull", cat = "marker", texture = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8",
               desc = "Marks the enemy under your mouse (else your target) with the skull.",
               body = "/tm [@mouseover,harm,nodead][] 8" },
-            { name = "Mark Cross", texture = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7",
+            { name = "Mark Cross", cat = "marker", texture = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7",
               desc = "Marks the enemy under your mouse (else your target) with the cross.",
               body = "/tm [@mouseover,harm,nodead][] 7" },
-            { name = "Clear Marks", texture = "INV_Misc_Note_01",
+            { name = "Clear Marks", cat = "marker", texture = "Interface\\Buttons\\UI-GroupLoot-Pass-Up",
               desc = "Removes the mark from the unit under your mouse, else from your target.",
               body = "/tm [@mouseover,exists][] 0" },
-            { name = "Clear Target", texture = "INV_Misc_Note_01",
+            { name = "Clear Target", cat = "command", texture = "Interface\\Buttons\\UI-GroupLoot-Pass-Up",
               desc = "Drops your current target.",
               body = "/cleartarget" },
-            { name = "Follow", texture = "INV_Misc_Note_01",
+            { name = "Follow", cat = "command",
               desc = "Follows your target.",
               body = "/follow" },
-            { name = "Assist", texture = "INV_Misc_Note_01",
+            { name = "Assist", cat = "command",
               desc = "Targets what your target is attacking.",
               body = "/assist" },
-            { name = "Inspect", texture = "INV_Misc_Note_01",
+            { name = "Inspect", cat = "command",
               desc = "Inspects your target.",
               body = "/inspect" },
-            { name = "Trade", texture = "INV_Misc_Note_01",
+            { name = "Trade", cat = "command", texture = "Interface\\Icons\\INV_Misc_Coin_01",
               desc = "Opens a trade with your target.",
               body = "/trade" },
-            { name = "Ready Check", texture = "INV_Misc_Note_01",
+            { name = "Ready Check", cat = "command", texture = "Interface\\RaidFrame\\ReadyCheck-Ready",
               desc = "Starts a ready check (group leader or assistant).",
               body = "/readycheck" },
-            { name = "Reload", texture = "INV_Misc_Note_01",
+            { name = "Reload", cat = "command",
               desc = "Reloads the UI.",
               body = "/reload" },
-            { name = "Thanks", texture = "INV_Misc_Note_01",
+            { name = "Thanks", cat = "emote", texture = "Interface\\Icons\\INV_Misc_Gift_01",
               desc = "Thanks your target.",
               body = "/thank" },
-            { name = "Hello", texture = "INV_Misc_Note_01",
+            { name = "Hello", cat = "emote",
               desc = "Greets your target.",
               body = "/hello" },
-            { name = "Bye", texture = "INV_Misc_Note_01",
+            { name = "Bye", cat = "emote", texture = "Interface\\Icons\\INV_Misc_Map_01",
               desc = "Says goodbye to your target.",
               body = "/bye" },
-            { name = "Welcome", texture = "INV_Misc_Note_01",
+            { name = "Welcome", cat = "emote",
               desc = "Welcomes your target.",
               body = "/welcome" },
-            { name = "Congrats", texture = "INV_Misc_Note_01",
+            { name = "Congrats", cat = "emote",
               desc = "Congratulates your target.",
               body = "/congratulate" },
-            { name = "Sorry", texture = "INV_Misc_Note_01",
+            { name = "Sorry", cat = "emote", texture = "Interface\\Icons\\INV_Misc_Bandage_01",
               desc = "Says sorry to your target.",
               body = "/sorry" },
-            { name = "Cheer", texture = "INV_Misc_Note_01",
+            { name = "Cheer", cat = "emote",
               desc = "Cheers.",
               body = "/cheer" },
-            { name = "Dance", texture = "INV_Misc_Note_01",
+            { name = "Dance", cat = "emote",
               desc = "Dances.",
               body = "/dance" },
-            { name = "Wave", texture = "INV_Misc_Note_01",
+            { name = "Wave", cat = "emote",
               desc = "Waves at your target.",
               body = "/wave" },
-            { name = "Bow", texture = "INV_Misc_Note_01",
+            { name = "Bow", cat = "emote",
               desc = "Bows to your target.",
               body = "/bow" },
-            { name = "Laugh", texture = "INV_Misc_Note_01",
+            { name = "Laugh", cat = "emote",
               desc = "Laughs.",
               body = "/laugh" },
         },

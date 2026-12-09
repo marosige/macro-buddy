@@ -18,7 +18,10 @@ Made for **World of Warcraft: Forever**.
   - Mouseover heals and buffs (Rejuvenation, Regrowth, Healing Touch, Swiftmend, Innervate, Remove Curse, Abolish Poison, Mark of the Wild, Thorns) that fall back to your target and then to yourself; Rebirth and Revive on a dead friend; mouseover Entangling Roots; Prowl; Dash.
   - Forever removed powershifting, so there is no powershift macro.
 - **General macros** (for every class): Hearth, Dismount, Sit, raid markers (Mark Skull / Mark Cross / Clear Marks on the unit under your mouse), Clear Target, Follow, Assist, Inspect, Trade, Ready Check, Reload and the basic emotes (Thanks, Hello, Bye, Welcome, Congrats, Sorry, Cheer, Dance, Wave, Bow, Laugh).
-- **Herbalism macros** (general macros): a ground clutter toggle that hides grass and small plants so herbs stand out (press again to get your own settings back), Find Herbs and an auto loot toggle.
+- **Herbalism macros** (general macros):
+  - **Gather**: the ultimate gathering button. One press turns on Find Herbs, hides grass and ground clutter, switches auto loot on and lets you loot and gather with the Interact key (stand next to a node, press the key). Press it again and every setting goes back the way it was, including the tracking you had before.
+  - Find Herbs, Grass, Auto Loot and Key Loot as separate on / off buttons.
+  - In Settings > AddOns > Macro Buddy you choose what Gather includes, and whether Find Herbs should always stay on: it then stays on when you leave Gather mode and comes back by itself after login and after death (a Find Minerals you chose yourself is left alone).
 - **Your own macros**: add them to the `custom` group in `Macros.lua`.
 - Spell names are filled in from spell IDs (a macro whose spell does not exist is skipped), so the macros work in any client language, and Bear picks Dire Bear Form once you know it.
 - Running it again updates the macros. Macro Buddy only ever changes or deletes the macros it created; if you already have a macro with the same name, yours is kept and Macro Buddy's is skipped.
@@ -30,6 +33,9 @@ Made for **World of Warcraft: Forever**.
 | --- | --- |
 | `/mab` | open the Macro Buddy window |
 | `/mab make` | create / update all macros for your class |
+| `/mab gather` | Gather mode on / off |
+| `/mab herbs`, `/mab grass`, `/mab autoloot`, `/mab keyloot` | one of the gathering switches |
+| `/mab settings` | open the settings |
 | `/mab druid`, `/mab herb`, `/mab general`, `/mab custom` | only that group |
 | `/mab list` | show which macros you would get |
 | `/mab delete` | delete the macros Macro Buddy created |
@@ -38,6 +44,10 @@ Made for **World of Warcraft: Forever**.
 | `/mab help` | list all commands |
 
 Macros can't be changed in combat.
+
+## Icons
+
+Macros with a `#showtooltip` show the icon of their spell. The others (emotes, commands, markers, gathering switches) get a fitting picture of their own, or, with **Creative icons** switched off in the settings, one general icon per kind (emote, command, marker, gathering). A macro with neither gets the question mark.
 
 ## Adding macros
 

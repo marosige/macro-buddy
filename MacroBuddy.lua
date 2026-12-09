@@ -121,6 +121,36 @@ local function Changed()
     if ns.OnChanged then ns.OnChanged() end
 end
 
+-- Icon of a macro that has no #showtooltip (those show their spell's icon anyway):
+-- creative = a fitting picture of its own, otherwise one general icon per kind
+-- (macro.cat), otherwise the general question mark.
+local GENERAL_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
+
+local function ResolveIcon(def)
+    if type(def) == "table" then
+        if def.item then
+            if C_Item and C_Item.GetItemIconByID then return C_Item.GetItemIconByID(def.item) end
+            if GetItemIcon then return GetItemIcon(def.item) end
+        elseif def.spell then
+            if C_Spell and C_Spell.GetSpellTexture then return C_Spell.GetSpellTexture(def.spell) end
+            if GetSpellTexture then return GetSpellTexture(def.spell) end
+        end
+        return nil
+    end
+    return def
+end
+
+local function MacroTexture(macro)
+    if macro.body:find("#showtooltip", 1, true) then return ICON end
+    if db.creativeIcons ~= false and macro.texture then
+        local tex = ResolveIcon(macro.texture)
+        if tex then return tex end
+    end
+    local cat = macro.cat and ns.categoryIcons and ns.categoryIcons[macro.cat]
+    return ResolveIcon(cat) or GENERAL_ICON
+end
+ns.MacroTexture = MacroTexture
+
 local function Upsert(name, body, perChar, texture)
     texture = texture or ICON
     local owned = OwnedTable(perChar)
@@ -171,7 +201,7 @@ local function Make(onlyGroup, quiet)
                     elseif #body > MAX_BODY then
                         err = "longer than " .. MAX_BODY .. " characters"
                     else
-                        result, err = Upsert(macro.name, body, group.perChar, macro.texture)
+                        result, err = Upsert(macro.name, body, group.perChar, MacroTexture(macro))
                     end
                     if result then
                         count[result] = count[result] + 1
@@ -195,7 +225,7 @@ local function AddOne(group, macro)
     if InCombatLockdown() then Print("macros can't be changed in combat."); return end
     local state, body, err = Evaluate(group, macro)
     if err then Print("skipped " .. macro.name .. " (" .. err .. ")"); return end
-    local result, err2 = Upsert(macro.name, body, group.perChar, macro.texture)
+    local result, err2 = Upsert(macro.name, body, group.perChar, MacroTexture(macro))
     if not result then Print("skipped " .. macro.name .. " (" .. err2 .. ")") end
     Changed()
 end
@@ -212,7 +242,26 @@ local function RemoveOne(group, macro)
 end
 
 ns.Print, ns.Applies, ns.Evaluate = Print, Applies, Evaluate
-ns.AddOne, ns.RemoveOne, ns.Make = AddOne, RemoveOne, Make
+ns.SpellName, ns.Known = SpellName, Known
+-- the creative / general icon setting changed: give the existing macros the new icons
+local function RefreshIcons()
+    if InCombatLockdown() then Print("icons can't be changed in combat."); return end
+    for _, key in ipairs(ns.groupOrder) do
+        local group = ns.groups[key]
+        for _, macro in ipairs(group.macros) do
+            if Applies(group, macro) and OwnedTable(group.perChar)[macro.name] then
+                local index = FindMacro(macro.name)
+                if index then
+                    local _, _, body = GetMacroInfo(index)
+                    EditMacro(index, macro.name, MacroTexture(macro), body)
+                end
+            end
+        end
+    end
+    Changed()
+end
+
+ns.AddOne, ns.RemoveOne, ns.Make, ns.RefreshIcons = AddOne, RemoveOne, Make, RefreshIcons
 
 -- names of the macros Macro Buddy created, plus the old "MB " names
 local function OurNames()
@@ -259,46 +308,6 @@ local function List()
 end
 
 ---------------------------------------------------------------------------
--- Ground clutter toggle (herbalism)
----------------------------------------------------------------------------
-
--- the values used while clutter is hidden; the player's own values are kept in db.grass
-local NO_CLUTTER = { groundEffectDensity = "16", groundEffectDist = "0" }
-
-local function GetCVarValue(name)
-    if C_CVar and C_CVar.GetCVar then return C_CVar.GetCVar(name) end
-    return GetCVar(name)
-end
-
-local function SetCVarValue(name, value)
-    if C_CVar and C_CVar.SetCVar then return C_CVar.SetCVar(name, value) end
-    return SetCVar(name, value)
-end
-
-local function ToggleGrass()
-    if db.grass then
-        for name, value in pairs(db.grass) do SetCVarValue(name, value) end
-        db.grass = nil
-        Print("ground clutter ON")
-    else
-        local saved = {}
-        for name, value in pairs(NO_CLUTTER) do
-            local current = GetCVarValue(name)
-            if current then
-                saved[name] = current
-                SetCVarValue(name, value)
-            end
-        end
-        if next(saved) then
-            db.grass = saved
-            Print("ground clutter OFF - herbs are easier to spot")
-        else
-            Print("this client has no ground clutter settings.")
-        end
-    end
-end
-
----------------------------------------------------------------------------
 -- Events
 ---------------------------------------------------------------------------
 
@@ -310,6 +319,7 @@ f:SetScript("OnEvent", function(_, event, arg1, arg2)
         MacroBuddyDB = MacroBuddyDB or {}
         db = MacroBuddyDB
         if db.auto == nil then db.auto = false end
+        if db.creativeIcons == nil then db.creativeIcons = true end
         db.owned = db.owned or {}
         MacroBuddyCharDB = MacroBuddyCharDB or {}
         charDB = MacroBuddyCharDB
@@ -342,7 +352,9 @@ local function PrintHelp()
     print("  /mab druid | herb | general | custom - only that group")
     print("  /mab list - which macros you would get")
     print("  /mab delete - delete the Macro Buddy macros")
-    print("  /mab grass - hide / show grass and ground clutter")
+    print("  /mab gather - Gather mode: Find Herbs, no grass, auto loot, key loot (press again to go back)")
+    print("  /mab herbs | grass | autoloot | keyloot - one of those switches on its own")
+    print("  /mab settings - the Macro Buddy settings")
     print("  /mab auto - update the macros at every login (now " .. (db.auto and "ON" or "OFF") .. ")")
 end
 
@@ -358,8 +370,10 @@ SlashCmdList["MACROBUDDY"] = function(msg)
         List()
     elseif msg == "delete" then
         DeleteAll()
-    elseif msg == "grass" then
-        ToggleGrass()
+    elseif msg == "gather" or msg == "herbs" or msg == "grass" or msg == "autoloot" or msg == "keyloot" then
+        ns.GatherCommand(msg)
+    elseif msg == "settings" then
+        if ns.OpenSettings then ns.OpenSettings() end
     elseif msg == "auto" then
         db.auto = not db.auto
         Print("update at login " .. (db.auto and "ON" or "OFF"))

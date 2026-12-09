@@ -18,10 +18,22 @@ NAMES = {[774]="Rejuvenation",[8936]="Regrowth",[5185]="Healing Touch",[18562]="
   [24858]="Moonkin Form",[1066]="Aquatic Form",[783]="Travel Form",[6785]="Ravage",
   [5221]="Shred",[9005]="Pounce",[1082]="Claw",[2383]="Find Herbs"}
 KNOWN = {[5487]=true}
-C_Spell = {GetSpellName=function(id) return NAMES[id] end}
+C_Spell = {GetSpellName=function(id) return NAMES[id] end, GetSpellTexture=function(id) return 1000+id end}
 C_SpellBook = {IsSpellKnown=function(id) return KNOWN[id] end}
 MACROS = {}
-CV = {groundEffectDensity="64", groundEffectDist="70"}
+CV = {groundEffectDensity="64", groundEffectDist="70", autoLootDefault="0", SoftTargetInteract="0"}
+TRACK = {{name="Find Herbs", spell=2383, active=false}, {name="Find Minerals", spell=2580, active=true}}
+C_Minimap = {
+  GetNumTrackingTypes = function() return #TRACK end,
+  GetTrackingInfo = function(i) local t = TRACK[i]; return {name=t.name, active=t.active, spellID=t.spell} end,
+  SetTracking = function(i, on)
+    if on then for _, t in ipairs(TRACK) do t.active = false end end   -- Forever: one tracker at a time
+    TRACK[i].active = on
+  end,
+}
+function GetBindingKey() return "F" end
+Settings = {RegisterCanvasLayoutCategory = function() return {GetID = function() return 1 end} end,
+            RegisterAddOnCategory = function() end, OpenToCategory = function() end}
 C_CVar = {GetCVar=function(n) return CV[n] end, SetCVar=function(n,v) CV[n]=v end}
 function GetMacroIndexByName(n) for i,m in pairs(MACROS) do if m.name==n then return i end end return 0 end
 function GetMacroInfo(i) local m=MACROS[i]; if m then return m.name,m.icon,m.body end end
@@ -34,7 +46,11 @@ function UnitClass() return "Druid","DRUID" end
 function strtrim(s) return (s:gsub("^%s+",""):gsub("%s+$","")) end
 C_Timer = {After=function() end}
 -- any frame method works and returns the frame; scripts are kept
-local proxy = {__index = function(t, k) return function(self) return self end end}
+local proxy = {}
+proxy.__index = function(t, k)
+  if k == "Text" then return setmetatable({}, proxy) end   -- CheckButton.Text is a fontstring
+  return function(self) return self end
+end
 function CreateFrame()
   local f = setmetatable({}, proxy)
   function f:SetScript(name, fn) if name == "OnEvent" then f.fn = fn end end
@@ -57,7 +73,7 @@ lua.execute(MOCK)
 ns = lua.table()
 lua.globals().ns_ = ns
 run = lua.eval("function(src, name, ns) return assert(load(src, '@' .. name, 't', _G))('MacroBuddy', ns) end")
-for f in ("Macros.lua", "MacroBuddy.lua", "UI.lua"):
+for f in ("Macros.lua", "MacroBuddy.lua", "Gather.lua", "UI.lua"):
     with open(os.path.join(ROOT, f), encoding="utf-8") as fh:
         run(fh.read(), f, ns)
 
@@ -86,4 +102,44 @@ lua.execute('SlashCmdList.MACROBUDDY("grass")')
 assert lua.eval("CV.groundEffectDist") == "0"
 lua.execute('SlashCmdList.MACROBUDDY("grass")')
 assert lua.eval("CV.groundEffectDist") == "70"
+# Gather mode: everything on, and pressing it again puts everything back
+lua.execute(r"""
+  local function tracking() for _, t in ipairs(TRACK) do if t.active then return t.name end end end
+  SlashCmdList.MACROBUDDY("gather")
+  assert(tracking() == "Find Herbs", "herbs on")
+  assert(CV.autoLootDefault == "1" and CV.SoftTargetInteract == "3" and CV.groundEffectDist == "0", "all on")
+  SlashCmdList.MACROBUDDY("gather")
+  assert(tracking() == "Find Minerals", "previous tracker is back: " .. tostring(tracking()))
+  assert(CV.autoLootDefault == "0" and CV.SoftTargetInteract == "0" and CV.groundEffectDist == "70", "all restored")
+  -- keep Find Herbs on
+  ns_.GatherDB().keepHerbs = true
+  SlashCmdList.MACROBUDDY("gather"); SlashCmdList.MACROBUDDY("gather")
+  assert(tracking() == "Find Herbs", "Find Herbs stays on when leaving Gather mode")
+  -- after death nothing is tracked: it comes back by itself, but a manual Find Minerals is left alone
+  for _, t in ipairs(TRACK) do t.active = false end
+  ns_.EnsureHerbs(); assert(tracking() == "Find Herbs", "restored after death")
+  C_Minimap.SetTracking(2, true); ns_.EnsureHerbs(); assert(tracking() == "Find Minerals", "manual choice respected")
+  ns_.GatherDB().keepHerbs = false
+  -- only the parts that are ticked
+  ns_.GatherDB().parts.grass = false; ns_.GatherDB().parts.interact = false
+  SlashCmdList.MACROBUDDY("gather")
+  assert(CV.groundEffectDist == "70" and CV.SoftTargetInteract == "0" and CV.autoLootDefault == "1", "partial gather")
+  SlashCmdList.MACROBUDDY("gather")
+  -- single toggles
+  SlashCmdList.MACROBUDDY("keyloot"); assert(CV.SoftTargetInteract == "3")
+  SlashCmdList.MACROBUDDY("keyloot"); assert(CV.SoftTargetInteract == "0")
+  SlashCmdList.MACROBUDDY("herbs"); assert(tracking() == "Find Herbs")
+  SlashCmdList.MACROBUDDY("herbs"); assert(tracking() == nil)
+  ns_.RegisterSettings()
+""")
+# icons: creative vs general; spell macros keep the question mark so #showtooltip decides
+def icon_of(name):
+    return {m.name: m.icon for m in lua.eval("MACROS").values()}[name]
+lua.execute('SlashCmdList.MACROBUDDY("make")')
+assert icon_of("Thanks").endswith("INV_Misc_Gift_01"), icon_of("Thanks")
+assert icon_of("Hello").endswith("ChatBubbleGossipIcon"), icon_of("Hello")   # no creative icon: the kind's icon
+assert icon_of("Rejuv") == 134400 and icon_of("Hearth") == 134400
+lua.execute('MacroBuddyDB.creativeIcons = false; ns_.RefreshIcons()')
+assert icon_of("Thanks").endswith("ChatBubbleGossipIcon"), icon_of("Thanks")
+assert icon_of("Dismount").endswith("INV_Misc_Gear_01"), icon_of("Dismount")
 print("OK")

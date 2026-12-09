@@ -25,14 +25,14 @@ local function HasAtlas(name)
 end
 
 local function IconOf(macro)
+    if not macro.body:find("#showtooltip", 1, true) then
+        return ns.MacroTexture(macro) or QUESTION   -- creative / general icon, as on the action bar
+    end
     if macro.item then
         local tex
         if C_Item and C_Item.GetItemIconByID then tex = C_Item.GetItemIconByID(macro.item) end
         if not tex and GetItemIcon then tex = GetItemIcon(macro.item) end
         if tex then return tex end
-    end
-    if macro.texture then
-        return macro.texture:find("\\") and macro.texture or ("Interface\\Icons\\" .. macro.texture)
     end
     if macro.icon then
         local tex
@@ -288,25 +288,90 @@ f:RegisterEvent("PLAYER_REGEN_DISABLED")
 f:RegisterEvent("PLAYER_REGEN_ENABLED")
 f:SetScript("OnEvent", Refresh)
 
--- Settings > AddOns > Macro Buddy: just a way to open the window
+-- Settings > AddOns > Macro Buddy
+local settingsCategory
+
+function ns.OpenSettings()
+    if settingsCategory and Settings and Settings.OpenToCategory then
+        Settings.OpenToCategory(settingsCategory:GetID())
+    end
+end
+
 local function RegisterSettings()
     if not (Settings and Settings.RegisterCanvasLayoutCategory) then return end
     local panel = CreateFrame("Frame")
     panel.name = "Macro Buddy"
+    local db = MacroBuddyDB
+
     local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT", 16, -16)
     title:SetText("Macro Buddy")
-    local button = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    button:SetSize(180, 26)
-    button:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -16)
-    button:SetText("Open Macro Buddy")
-    button:SetScript("OnClick", function()
+
+    local function Section(text, anchor, offsetY)
+        local h = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+        h:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, offsetY)
+        h:SetText(text)
+        local line = panel:CreateTexture(nil, "ARTWORK")
+        line:SetColorTexture(1, 0.82, 0, 0.35)
+        line:SetHeight(1)
+        line:SetPoint("TOPLEFT", h, "BOTTOMLEFT", 0, -4)
+        line:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
+        return h
+    end
+
+    local function Check(anchor, offsetY, text, get, set)
+        local c = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+        c:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", offsetY == 0 and 0 or -4, offsetY)
+        c.Text:SetText(text)
+        c:SetChecked(get())
+        c:SetScript("OnClick", function(self) set(self:GetChecked() and true or false) end)
+        return c
+    end
+
+    -- Macros
+    local head1 = Section("Macros", title, -16)
+    local open = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    open:SetSize(180, 26)
+    open:SetPoint("TOPLEFT", head1, "BOTTOMLEFT", 0, -14)
+    open:SetText("Open Macro Buddy")
+    open:SetScript("OnClick", function()
         if HideUIPanel and SettingsPanel then HideUIPanel(SettingsPanel) end
         if not (window and window:IsShown()) then ns.ToggleWindow() end
     end)
-    local category = Settings.RegisterCanvasLayoutCategory(panel, "Macro Buddy")
-    Settings.RegisterAddOnCategory(category)
+    local creative = Check(open, -8, "Creative icons (a fitting picture for each macro; off: one general icon per kind)",
+        function() return db.creativeIcons ~= false end,
+        function(v) db.creativeIcons = v; ns.RefreshIcons() end)
+
+    -- Gather mode
+    local head2 = Section("Gather mode (the Gather macro)", creative, -14)
+    local last = head2
+    local first = true
+    local labels = {
+        tracking = "Find Herbs on",
+        grass = "Hide grass and ground clutter",
+        autoloot = "Auto loot on",
+        interact = "Loot and gather with a key press (Interact key)",
+    }
+    for _, key in ipairs(ns.gatherParts.order) do
+        last = Check(last, first and -12 or 0, labels[key],
+            function() return ns.GatherDB().parts[key] end,
+            function(v) ns.GatherDB().parts[key] = v end)
+        first = false
+    end
+    local keep = Check(last, 0, "Keep Find Herbs on: leaving Gather mode leaves it on, and it comes back after login and death",
+        function() return ns.GatherDB().keepHerbs end,
+        function(v) ns.GatherDB().keepHerbs = v; if v then ns.EnsureHerbs() end end)
+    local note = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    note:SetPoint("TOPLEFT", keep, "BOTTOMLEFT", 4, -10)
+    note:SetPoint("RIGHT", panel, "RIGHT", -24, 0)
+    note:SetJustifyH("LEFT")
+    note:SetText("Press the Gather macro again and every setting goes back the way it was. Key loot needs a key bound to \"Interact With Target\" (Options > Key Bindings > Targeting).")
+
+    settingsCategory = Settings.RegisterCanvasLayoutCategory(panel, "Macro Buddy")
+    Settings.RegisterAddOnCategory(settingsCategory)
 end
+ns.RegisterSettings = RegisterSettings
+
 local init = CreateFrame("Frame")
 init:RegisterEvent("PLAYER_LOGIN")
 init:SetScript("OnEvent", function() pcall(RegisterSettings) end)
