@@ -2,7 +2,7 @@
 
     python3 tools/make-icon.py [path/to/TrainerBuddy_icon.svg]
     then render: Playwright screenshot of the SVG at 512x512 -> icon/MacroBuddy_icon_512.png
-    and: convert icon/MacroBuddy_icon_512.png -resize 128x128 -alpha on -depth 8 -define tga:rle=false icon.tga
+    and: convert icon/MacroBuddy_icon_512.png -resize 128x128 -alpha on -depth 8 -define tga:rle=false -flip icon.tga
 """
 import os, sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
