@@ -72,8 +72,8 @@ ScrollUtil = {InitScrollBoxListWithScrollBar = function(box, bar, view)
     local list = {}
     if view.calc then CARDS = list else ROWS = list end   -- cards vs the My Macros rows
     for i, d in ipairs(dp.items) do
-      if d.header then
-        assert(view.calc(i, d) == 34, "header height")
+      if d.header or d.notice then
+        assert(view.calc(i, d) == (d.notice and 24 or 34), "header / notice height")
         local init
         view.factory(function(_, fn) init = fn end, d)
         init(CreateFrame("Button"), d)
@@ -155,7 +155,7 @@ lua.execute(r"""
   }
   C_Spell.GetSpellDescription = function(id) return ITEMS[id] and ITEMS[id].text end
 """)
-for f in ("Macros.lua", "MacroBuddy.lua", "Consumables.lua", "Bars.lua", "Gather.lua", "UI.lua", "Builder.lua", "SmartCast.lua", "NewMacros.lua", "Minimap.lua"):
+for f in ("Macros.lua", "MacroBuddy.lua", "Consumables.lua", "Bars.lua", "Gather.lua", "UI.lua", "Builder.lua", "NewMacros.lua", "Minimap.lua"):
     with open(os.path.join(ROOT, f), encoding="utf-8") as fh:
         run(fh.read(), f, ns)
 
@@ -186,6 +186,11 @@ lua.execute(r"""
   ns_.BuilderApply(true)
   local m = MACROS[ns_.FindMacro("Attack")]
   assert(m.body == "#showtooltip\n/cast [noform] Rejuvenation; [form:1] !Bear Form; [form:2] !Cat Form", m.body)
+  b.macros[1].spells.prowl = 6785   -- the prowling cat: its branch comes first
+  ns_.BuilderApply(true)
+  m = MACROS[ns_.FindMacro("Attack")]
+  assert(m.body == "#showtooltip\n/cast [form:2,stealth] Ravage; [noform] Rejuvenation; [form:1] !Bear Form; [form:2] !Cat Form", m.body)
+  b.macros[1].spells.prowl = nil
   print(m.body)
   b.macros[1].name = "Fight"          -- renamed: the old one goes away
   ns_.BuilderApply(true)
@@ -194,18 +199,50 @@ lua.execute(r"""
   ns_.BuilderApply(true)
   assert(ns_.FindMacro("Fight") == nil, "deleted macro removed")
 """)
-# Smart Cast: a spell in a slot becomes a macro, emptying the slot removes it
+# other classes: only your own class (and your professions) are listed by default; a priest
+# gets the priest macros, the best heal it knows and no spell it hasn't learned
 lua.execute(r"""
-  local s = MacroBuddyCharDB.smart
-  assert(s, "smart db")
-  s.macros[1] = {spell = 774, mouseover = true, focus = true, alt = true}
-  ns_.SmartApply(true)
-  local m = MACROS[ns_.FindMacro("Rejuvenation")]
-  assert(m.body == "#showtooltip\n/cast [mod:alt,@player][@mouseover,help,nodead][@focus,help,nodead][] Rejuvenation", m.body)
-  s.macros[1] = {mouseover = true}
-  ns_.SmartApply(true)
-  assert(ns_.FindMacro("Rejuvenation") == nil, "emptied slot removes the macro")
-  s.macros = {}
+  assert(ns_.GroupShown("druid") and not ns_.GroupShown("priest"), "own class only")
+  assert(ns_.GroupShown("herb") and ns_.GroupShown("general"), "herbalist: Herbalism shown")
+  for id, n in pairs({[2060]="Greater Heal",[2054]="Heal",[2050]="Lesser Heal",[2061]="Flash Heal",[139]="Renew",
+                      [17]="Power Word: Shield",[2006]="Resurrection",[527]="Dispel Magic",[552]="Abolish Disease",
+                      [528]="Cure Disease",[1243]="Power Word: Fortitude",[589]="Shadow Word: Pain",[15473]="Shadowform"}) do
+    NAMES[id] = n
+  end
+  NOT_KNOWN[2060] = true; NOT_KNOWN[552] = true; NOT_KNOWN[15473] = true
+  UnitClass = function() return "Priest", "PRIEST" end
+  assert(ns_.GroupShown("priest") and not ns_.GroupShown("druid"), "a priest sees the priest macros")
+  ns_.Make("priest", true)
+  local m = MACROS[ns_.FindMacro("Heal")]
+  assert(m and m.body == "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] Heal", m and m.body)
+  assert(MACROS[ns_.FindMacro("Disease")].body:find("Cure Disease", 1, true), "Abolish not known: Cure Disease")
+  assert(not ns_.FindMacro("Shadowform"), "Shadowform not learned: not made")
+  for _, g in pairs(ns_.groups) do
+    for _, mac in ipairs(g.macros) do assert(#mac.name <= 16, mac.name) end
+  end
+  assert(ns_.HasBuilder() and ns_.BuilderLabel() == "Form Builder", "priest: Shadowform builder")
+  for _, mac in ipairs(ns_.groups.priest.macros) do ns_.RemoveOne(ns_.groups.priest, mac) end
+  UnitClass = function() return "Warrior", "WARRIOR" end
+  assert(ns_.BuilderLabel() == "Stance Builder", "warrior: stances")
+  UnitClass = function() return "Hunter", "HUNTER" end
+  assert(not ns_.HasBuilder(), "hunter: no forms")
+  UnitClass = function() return "Druid", "DRUID" end
+  ns_.SetGroupShown("priest", true)
+  assert(ns_.GroupShown("priest"), "switched on in the settings")
+  ns_.ShowPage("macros")
+  local box = MacroBuddyWindow.search
+  box.GetText = function() return "flash heal" end
+  box.scripts.OnTextChanged(box, true)
+  local found
+  for _, c in ipairs(CARDS) do if c.data and c.data.macro.name == "Flash Heal" then found = true end end
+  assert(found, "search finds a macro of another class that is switched on")
+  box.GetText = function() return "" end
+  box.scripts.OnTextChanged(box, true)
+  ns_.SetGroupShown("priest", false)
+  ns_.groups.general.untested = true   -- the note row above an untested list draws
+  ns_.ShowPage("macros")
+  ns_.groups.general.untested = nil
+  ns_.ShowPage("macros")
 """)
 lua.execute('SlashCmdList.MACROBUDDY("grass")')
 assert lua.eval("CV.groundEffectDist") == "0"
@@ -353,17 +390,6 @@ lua.execute(r"""
   for _, b in ipairs({line.chip, line.nameBtn}) do b.scripts.OnEnter(b); b.scripts.OnLeave(b) end
   ns_.AddOne(ns_.groups.druid, ns_.groups.druid.macros[3])
   ns_.ShowPage("macros")
-  -- Smart Cast page
-  ns_.ShowPage("smart")
-  local s = MacroBuddyCharDB.smart
-  w.action.scripts.OnClick(w.action)          -- New macro on the Smart Cast page
-  assert(#s.macros == 1, "New macro on the Smart Cast page")
-  s.macros[1].spell = 8936
-  ns_.SmartApply(true)
-  assert(ns_.FindMacro("Regrowth"), "smart macro from the page")
-  ns_.SmartRefresh()
-  assert(ns_.SmartName(1) == "Regrowth")
-  s.macros = {}; ns_.SmartApply(true)
   SlashCmdList.MACROBUDDY("builder")
   w.action.scripts.OnClick(w.action)          -- New macro
   assert(#MacroBuddyCharDB.builder.macros == 1, "New macro on the builder page")
@@ -555,18 +581,6 @@ lua.execute(r"""
   MacroBuddyCharDB.builder.macros = {}
   ns_.BuilderApply(true)
   assert(not ns_.FindMacro("Forms 2"), "deleted with the builder macro")
-""")
-# Smart Cast: the spell changes, the default name follows: renamed in place
-lua.execute(r"""
-  local s = MacroBuddyCharDB.smart
-  s.macros = {{spell = 774, mouseover = true}}
-  ns_.SmartApply(true)
-  local i = ns_.FindMacro("Rejuvenation")
-  assert(i, "smart macro made")
-  s.macros[1].spell = 8936
-  ns_.SmartApply(true)
-  assert(ns_.FindMacro("Regrowth") == i and not ns_.FindMacro("Rejuvenation"), "smart renamed in place")
-  s.macros = {}; ns_.SmartApply(true)
 """)
 # /mab [conditions]
 lua.execute(r"""

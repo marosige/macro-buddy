@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Macro Buddy
-## Notes: Creates and updates your favourite macros with one command: druid mouseover heals, smart forms, herbalism helpers.
+## Notes: Your favourite macros for every class: mouseover heals and buffs, form and stance buttons, markers, consumables, herbalism helpers.
 ## Author: marosige
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: MacroBuddyDB
 ## SavedVariablesPerCharacter: MacroBuddyCharDB
 ## Category: Interface Enhancements
@@ -15,6 +15,5 @@ Bars.lua
 Gather.lua
 UI.lua
 Builder.lua
-SmartCast.lua
 NewMacros.lua
 Minimap.lua

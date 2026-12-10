@@ -23,8 +23,14 @@ A macro:
             Plain text works too, e.g. "/cast Rejuvenation".
 
 A group:
-    label   = name shown in chat
-    class   = only for this class (e.g. "DRUID"), optional
+    label   = name shown in the window and in chat
+    kind    = "class" (with class = "DRUID" ...): shown for that class by default; other
+              classes can switch it on in the settings to look at it
+              "profession" (with profession = a spell ID the profession teaches): shown when
+              you know that spell; anything else: shown for everyone
+    class   = only for this class (e.g. "DRUID"): only that class can make its macros
+    untested = true: a note above the list says the macros are not tested in game yet
+    icon    = the group's picture in the settings (a file ID, { item = id } or { spell = id })
     perChar = true: character macro, false: general macro (all your characters)
 
 Spell IDs: the number in a Wowhead Classic URL, e.g. .../spell=774/...
@@ -41,12 +47,15 @@ ns.categoryIcons = {
     gather  = { item = 2447 },
 }
 
-ns.groupOrder = { "general", "markers", "emotes", "chat", "consumables", "druid", "herb", "custom" }
+ns.groupOrder = { "general", "markers", "emotes", "chat", "consumables",
+                  "druid", "hunter", "mage", "paladin", "priest", "rogue", "shaman", "warlock", "warrior",
+                  "herb", "custom" }
 
 ns.groups = {
     ---------------------------------------------------------------------------
     druid = {
         label = "Druid",
+        kind = "class",
         class = "DRUID",
         perChar = true,
         macros = {
@@ -142,8 +151,269 @@ ns.groups = {
     },
 
     ---------------------------------------------------------------------------
+    -- Priest: mouseover heals and buffs, falling back to your target, then you
+    priest = {
+        label = "Priest",
+        kind = "class",
+        class = "PRIEST",
+        untested = true,
+        perChar = true,
+        macros = {
+            { name = "Heal", section = "Healing", icon = 2060,
+              desc = "Mouseover heal: Greater Heal once you know it, else Heal, else Lesser Heal.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {2060|2054|2050}" },
+            { name = "Flash Heal", section = "Healing", icon = 2061,
+              desc = "Mouseover fast heal.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {2061}" },
+            { name = "Renew", section = "Healing", icon = 139,
+              desc = "Mouseover heal over time.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {139}" },
+            { name = "Shield", section = "Healing", icon = 17,
+              desc = "Mouseover Power Word: Shield.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {17}" },
+            { name = "Resurrection", section = "Healing", icon = 2006,
+              desc = "Mouseover resurrection, out of combat.",
+              body = "#showtooltip {2006}\n/cast [@mouseover,help,dead][help,dead] {2006}" },
+            { name = "Dispel", section = "Support", icon = 527,
+              desc = "Mouseover magic removal.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {527}" },
+            { name = "Disease", section = "Support", icon = 552,
+              desc = "Mouseover disease cure (Abolish Disease once you know it).",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {552|528}" },
+            { name = "Fortitude", section = "Support", icon = 1243,
+              desc = "Mouseover buff.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {1243}" },
+            { name = "SW: Pain", section = "Combat", icon = 589,
+              desc = "Mouseover damage over time: dot a second enemy without changing target.",
+              body = "#showtooltip\n/cast [@mouseover,harm,nodead][] {589}" },
+            { name = "Shadowform", section = "Combat", icon = 15473,
+              desc = "Pressed again in the form it does nothing.",
+              body = "#showtooltip\n/cast [noform:{form:15473}] {15473}" },
+        },
+    },
+    ---------------------------------------------------------------------------
+    -- Paladin: mouseover heals and blessings
+    paladin = {
+        label = "Paladin",
+        kind = "class",
+        class = "PALADIN",
+        untested = true,
+        perChar = true,
+        macros = {
+            { name = "Holy Light", section = "Healing", icon = 635,
+              desc = "Mouseover big heal.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {635}" },
+            { name = "Flash of Light", section = "Healing", icon = 19750,
+              desc = "Mouseover fast heal.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {19750}" },
+            { name = "Holy Shock", section = "Healing", icon = 20473,
+              desc = "Mouseover instant heal (talent).",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {20473}" },
+            { name = "Lay on Hands", section = "Healing", icon = 633,
+              desc = "Mouseover full heal.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {633}" },
+            { name = "Redemption", section = "Healing", icon = 7328,
+              desc = "Mouseover resurrection, out of combat.",
+              body = "#showtooltip {7328}\n/cast [@mouseover,help,dead][help,dead] {7328}" },
+            { name = "Cleanse", section = "Support", icon = 4987,
+              desc = "Mouseover poison, disease and magic removal (Purify before you know Cleanse).",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {4987|1152}" },
+            { name = "BoP", section = "Support", icon = 1022,
+              desc = "Mouseover Blessing of Protection.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {1022}" },
+            { name = "Might", section = "Blessings", icon = 19740,
+              desc = "Mouseover Blessing of Might.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {19740}" },
+            { name = "Wisdom", section = "Blessings", icon = 19742,
+              desc = "Mouseover Blessing of Wisdom.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {19742}" },
+            { name = "Kings", section = "Blessings", icon = 20217,
+              desc = "Mouseover Blessing of Kings (talent).",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {20217}" },
+            { name = "HoJ", section = "Combat", icon = 853,
+              desc = "Mouseover Hammer of Justice: stun without changing target.",
+              body = "#showtooltip\n/cast [@mouseover,harm,nodead][] {853}" },
+        },
+    },
+    ---------------------------------------------------------------------------
+    -- Shaman: mouseover heals, cures and shocks
+    shaman = {
+        label = "Shaman",
+        kind = "class",
+        class = "SHAMAN",
+        untested = true,
+        perChar = true,
+        macros = {
+            { name = "Healing Wave", section = "Healing", icon = 331,
+              desc = "Mouseover big heal.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {331}" },
+            { name = "Lesser Wave", section = "Healing", icon = 8004,
+              desc = "Mouseover Lesser Healing Wave: the fast heal.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {8004}" },
+            { name = "Chain Heal", section = "Healing", icon = 1064,
+              desc = "Mouseover heal that jumps to hurt friends nearby.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {1064}" },
+            { name = "Ancestral Spirit", section = "Healing", icon = 2008,
+              desc = "Mouseover resurrection, out of combat.",
+              body = "#showtooltip {2008}\n/cast [@mouseover,help,dead][help,dead] {2008}" },
+            { name = "Cure Poison", section = "Support", icon = 526,
+              desc = "Mouseover poison cure.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {526}" },
+            { name = "Cure Disease", section = "Support", icon = 2870,
+              desc = "Mouseover disease cure.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {2870}" },
+            { name = "Water Walking", section = "Support", icon = 546,
+              desc = "Mouseover buff.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {546}" },
+            { name = "Earth Shock", section = "Combat", icon = 8042,
+              desc = "Mouseover interrupt without changing target.",
+              body = "#showtooltip\n/cast [@mouseover,harm,nodead][] {8042}" },
+            { name = "Purge", section = "Combat", icon = 370,
+              desc = "Mouseover: takes a magic buff off an enemy.",
+              body = "#showtooltip\n/cast [@mouseover,harm,nodead][] {370}" },
+            { name = "Ghost Wolf", section = "Combat", icon = 2645,
+              desc = "Pressed again in the form it does nothing.",
+              body = "#showtooltip\n/cast [noform:{form:2645}] {2645}" },
+        },
+    },
+    ---------------------------------------------------------------------------
+    -- Mage: buffs and crowd control on the unit under your mouse
+    mage = {
+        label = "Mage",
+        kind = "class",
+        class = "MAGE",
+        untested = true,
+        perChar = true,
+        macros = {
+            { name = "Intellect", section = "Support", icon = 1459,
+              desc = "Mouseover Arcane Intellect.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {1459}" },
+            { name = "Remove Curse", section = "Support", icon = 475,
+              desc = "Mouseover Remove Lesser Curse.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {475}" },
+            { name = "Slow Fall", section = "Support", icon = 130,
+              desc = "Mouseover buff.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {130}" },
+            { name = "Polymorph", section = "Combat", icon = 118,
+              desc = "Mouseover sheep without changing target.",
+              body = "#showtooltip\n/cast [@mouseover,harm,nodead][] {118}" },
+            { name = "Counterspell", section = "Combat", icon = 2139,
+              desc = "Mouseover interrupt without changing target.",
+              body = "#showtooltip\n/cast [@mouseover,harm,nodead][] {2139}" },
+        },
+    },
+    ---------------------------------------------------------------------------
+    -- Warlock: dots and crowd control on the unit under your mouse
+    warlock = {
+        label = "Warlock",
+        kind = "class",
+        class = "WARLOCK",
+        untested = true,
+        perChar = true,
+        macros = {
+            { name = "Corruption", section = "Combat", icon = 172,
+              desc = "Mouseover damage over time: dot several enemies without changing target.",
+              body = "#showtooltip\n/cast [@mouseover,harm,nodead][] {172}" },
+            { name = "Agony", section = "Combat", icon = 980,
+              desc = "Mouseover Curse of Agony.",
+              body = "#showtooltip\n/cast [@mouseover,harm,nodead][] {980}" },
+            { name = "Fear", section = "Combat", icon = 5782,
+              desc = "Mouseover fear without changing target.",
+              body = "#showtooltip\n/cast [@mouseover,harm,nodead][] {5782}" },
+            { name = "Banish", section = "Combat", icon = 710,
+              desc = "Mouseover banish (demons and elementals).",
+              body = "#showtooltip\n/cast [@mouseover,harm,nodead][] {710}" },
+            { name = "Pet Attack", section = "Pet", icon = 6603, texture = { spell = 6603 },
+              desc = "Sends your pet at the enemy under your mouse, else at your target.",
+              body = "/petattack [@mouseover,harm,nodead][]" },
+            { name = "Breath", section = "Support", icon = 5697,
+              desc = "Mouseover Unending Breath.",
+              body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {5697}" },
+        },
+    },
+    ---------------------------------------------------------------------------
+    -- Hunter: your pet and marks
+    hunter = {
+        label = "Hunter",
+        kind = "class",
+        class = "HUNTER",
+        untested = true,
+        perChar = true,
+        macros = {
+            { name = "Attack", section = "Combat", icon = 75,
+              desc = "Auto Shot and sends your pet in, with one button.",
+              body = "#showtooltip {75}\n/petattack\n/cast !{75}" },
+            { name = "Mark", section = "Combat", icon = 1130,
+              desc = "Mouseover Hunter's Mark without changing target.",
+              body = "#showtooltip\n/cast [@mouseover,harm,nodead][] {1130}" },
+            { name = "Pet Attack", section = "Pet", icon = 6603, texture = { spell = 6603 },
+              desc = "Sends your pet at the enemy under your mouse, else at your target.",
+              body = "/petattack [@mouseover,harm,nodead][]" },
+            { name = "Pet", section = "Pet", icon = 136,
+              desc = "Revives a dead pet, calls a missing one, else Mend Pet.",
+              body = "#showtooltip\n/cast [@pet,dead] {982}; [nopet] {883}; {136}" },
+        },
+    },
+    ---------------------------------------------------------------------------
+    -- Rogue: stealth and interrupts on the unit under your mouse
+    rogue = {
+        label = "Rogue",
+        kind = "class",
+        class = "ROGUE",
+        untested = true,
+        perChar = true,
+        macros = {
+            { name = "Stealth", section = "Stealth", icon = 1784,
+              desc = "Pressed again in stealth it does nothing.",
+              body = "#showtooltip\n/cast [nostealth] {1784}" },
+            -- Stealth stays on when you press it again: this takes it off (Flare's picture: it reveals stealth)
+            { name = "Stealth Off", section = "Stealth", texture = { spell = 1543 },
+              desc = "Takes Stealth off.",
+              body = "/cancelaura {1784}" },
+            { name = "Sap", section = "Stealth", icon = 6770,
+              desc = "Mouseover Sap without changing target.",
+              body = "#showtooltip\n/cast [@mouseover,harm,nodead][] {6770}" },
+            { name = "Kick", section = "Combat", icon = 1766,
+              desc = "Mouseover interrupt without changing target.",
+              body = "#showtooltip\n/cast [@mouseover,harm,nodead][] {1766}" },
+            { name = "Blind", section = "Combat", icon = 2094,
+              desc = "Mouseover Blind without changing target.",
+              body = "#showtooltip\n/cast [@mouseover,harm,nodead][] {2094}" },
+        },
+    },
+    ---------------------------------------------------------------------------
+    -- Warrior: the right stance first: in another stance the first press switches, the second casts
+    warrior = {
+        label = "Warrior",
+        kind = "class",
+        class = "WARRIOR",
+        untested = true,
+        perChar = true,
+        macros = {
+            { name = "Charge", section = "Stances", icon = 100,
+              desc = "Charge; from another stance the first press goes to Battle Stance.",
+              body = "#showtooltip {100}\n/cast [form:{form:2457}] {100}; {2457}" },
+            { name = "Overpower", section = "Stances", icon = 7384,
+              desc = "Overpower; from another stance the first press goes to Battle Stance.",
+              body = "#showtooltip {7384}\n/cast [form:{form:2457}] {7384}; {2457}" },
+            { name = "Intercept", section = "Stances", icon = 20252,
+              desc = "Intercept; from another stance the first press goes to Berserker Stance.",
+              body = "#showtooltip {20252}\n/cast [form:{form:2458}] {20252}; {2458}" },
+            { name = "Taunt", section = "Stances", icon = 355,
+              desc = "Taunt; from another stance the first press goes to Defensive Stance.",
+              body = "#showtooltip {355}\n/cast [form:{form:71}] {355}; {71}" },
+            { name = "Interrupt", section = "Combat", icon = 6552,
+              desc = "Pummel in Berserker Stance, Shield Bash in the others (needs a shield).",
+              body = "#showtooltip\n/cast [form:{form:2458}] {6552}; {72}" },
+        },
+    },
+
+    ---------------------------------------------------------------------------
     herb = {
         label = "Herbalism",
+        kind = "profession",
+        profession = 2383,   -- Find Herbs: every herbalist has it
+        icon = { spell = 2383 },
         perChar = false,
         macros = {
             -- Everything for gathering in one button; press again to go back to how you were.

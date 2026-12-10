@@ -202,6 +202,30 @@ local function Applies(group, macro)
     return not class or class == PlayerClass()
 end
 
+-- Which groups the window lists (settings: Categories). Your own class and the professions
+-- you have are on by default, other classes off; MacroBuddyCharDB.groupsShown[key] keeps a
+-- choice made in the settings.
+local function GroupDefault(key)
+    local g = ns.groups[key]
+    if not g then return false end
+    if g.kind == "class" then return g.class == PlayerClass() end
+    if g.kind == "profession" then return g.profession and Known(g.profession) or false end
+    return #g.macros > 0   -- "custom" only when it has macros
+end
+ns.GroupDefault = GroupDefault
+
+function ns.GroupShown(key)
+    local o = charDB and charDB.groupsShown and charDB.groupsShown[key]
+    if o ~= nil then return o end
+    return GroupDefault(key)
+end
+
+function ns.SetGroupShown(key, shown)
+    charDB.groupsShown = charDB.groupsShown or {}
+    charDB.groupsShown[key] = shown and true or false
+    if ns.OnChanged then ns.OnChanged() end
+end
+
 local function OwnedTable(perChar)
     return perChar and charDB.owned or db.owned
 end
@@ -284,6 +308,8 @@ function ResolveIcon(def)
     end
     return type(def) == "number" and def or nil   -- icons are always numbers (file IDs)
 end
+
+ns.ResolveIcon = ResolveIcon
 
 -- The icon a macro is written with: a conditional #showtooltip keeps the question mark (so the
 -- icon follows the condition), a plain #showtooltip gets its spell's picture; the others get
@@ -515,7 +541,7 @@ function ns.SetHideNamesDefault(hide)
     NamesChanged()
 end
 
--- one of our macros gets a new name (Form Builder / Smart Cast name box): the macro
+-- one of our macros gets a new name (Form Builder name box): the macro
 -- itself is renamed, so it keeps its places on the action bars
 function ns.RenameOwned(old, new, perChar)
     if InCombatLockdown() or old == new then return false end

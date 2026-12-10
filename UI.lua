@@ -1,7 +1,7 @@
 --[[
 Macro Buddy window (/mab), drawn like the game's own Legacy Challenges window:
   left    a search box and the categories: "Macros" (General, Druid, Herbalism ...)
-          and, for druids, "Form Builder" with your form macros; "Smart Cast"
+          and, for classes with forms or stances, "Form Builder" with your form macros
   right   one card per macro: icon (click = run it, drag = onto an action bar), name, a
           short description (an Add / Update / Remove button only without bar
           management); on the right a dark "under the hood" code panel, the same for
@@ -186,14 +186,20 @@ function ns.SpellTexture(id)
     if GetSpellTexture then return GetSpellTexture(id) end
 end
 
--- groups that have something for this character; "custom" only when it has macros
+-- a macro the list shows: everything of a class group (another class only to look at:
+-- its spells are not yours, so it can't be made), the rest when it is for you
+local function Listed(g, macro)
+    return g.kind == "class" or ns.Applies(g, macro)
+end
+
+-- the groups the settings show (Categories) that have something to list
 local function VisibleGroups()
     local list = {}
     for _, key in ipairs(ns.groupOrder) do
         local g = ns.groups[key]
-        if g then
+        if g and ns.GroupShown(key) then
             for _, macro in ipairs(g.macros) do
-                if ns.Applies(g, macro) then list[#list + 1] = key; break end
+                if Listed(g, macro) then list[#list + 1] = key; break end
             end
         end
     end
@@ -232,7 +238,7 @@ ns.DescOf = DescOf
 local function Count(key)
     local g, added, total = ns.groups[key], 0, 0
     for _, macro in ipairs(g.macros) do
-        if ns.Applies(g, macro) then
+        if Listed(g, macro) then
             total = total + 1
             if IsAdded(ns.Evaluate(g, macro)) then added = added + 1 end
         end
@@ -320,11 +326,14 @@ local EMOTES = {
 local function Trim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 
 -- "in (form icon) form 2"
+-- (druids count their forms; the other classes read better with the name: "in Battle Stance")
 local function FormName(n)
     if not n or n < 1 then return "that form (not learned yet)" end   -- the form is not in your list
-    local icon = GetShapeshiftFormInfo and select(1, GetShapeshiftFormInfo(n))
+    local icon, _, _, spellID
+    if GetShapeshiftFormInfo then icon, _, _, spellID = GetShapeshiftFormInfo(n) end
     local pic = icon and ("|T" .. icon .. ":14|t ") or ""
-    return pic .. "form " .. n
+    local name = ns.PlayerClass() ~= "DRUID" and spellID and ns.SpellName(spellID)
+    return pic .. (name or ("form " .. n))
 end
 
 -- "[@mouseover,help,nodead]" -> unit, condition text
@@ -778,7 +787,7 @@ end
 
 local function CodeHeight(n) return n * CODE_LINE + 2 * CODE_PAD + 2 end
 
--- Under-the-hood preview for the Form Builder / Smart Cast cards: one dark panel with the
+-- Under-the-hood preview for the Form Builder card: one dark panel with the
 -- whole macro: the #showtooltip line first, then the same flow rows as on the macro cards.
 -- p:Set(realBody, templateBody) returns the height used (0 when there is no macro).
 function ns.CreatePreview(card, topY)
@@ -789,7 +798,7 @@ function ns.CreatePreview(card, topY)
     function p:Set(real, template)
         if not real then self.flow:Hide(); return 0 end
         local lines = {}
-        -- the Form Builder / Smart Cast cards show the #showtooltip line first
+        -- the Form Builder card shows the #showtooltip line first
         if real:find("^#showtooltip") then
             lines[1] = { row = { cmd = "#showtooltip", kw = "", cond = "", name = "", on = "", style = "comment", action = "",
                 tip = "Shows the icon and the tooltip of the spell the macro would cast right now.", header = true } }
@@ -820,6 +829,7 @@ end
 -- how a card is laid out: icon, ribbon with the name, description and button on
 -- the left, the code panel on the right; the taller of the two decides the height
 local function Layout(data)
+    if data.notice then return { height = 24 } end
     if data.header then return { height = 34 } end
     if data.layout then return data.layout end
     local m = window.measure
@@ -837,18 +847,40 @@ local function Layout(data)
     return data.layout
 end
 
--- a section heading between the cards
+-- a section heading between the cards, or the note above a list of untested macros (both
+-- rows share one frame type, so each draws every part it has and hides the others)
+local UNTESTED = "Written by AI and not tested in game yet (no character of this class). Spotted a problem? Tell us in the CurseForge comments."
 local function InitHeader(frame, data)
     if not frame.label then
         frame.label = Text(frame, "OVERLAY", "GameFontNormalLarge", "GameFontNormal")
-        frame.label:SetPoint("LEFT", 10, -3)
         frame.line = frame:CreateTexture(nil, "ARTWORK")
         frame.line:SetHeight(1)
         frame.line:SetPoint("LEFT", frame.label, "RIGHT", 8, 0)
         frame.line:SetPoint("RIGHT", frame, "RIGHT", -10, 0)
         frame.line:SetColorTexture(0.6, 0.45, 0.2, 0.5)
+        frame.note = frame:CreateTexture(nil, "BACKGROUND")
+        frame.note:SetPoint("TOPLEFT", 2, 0)
+        frame.note:SetPoint("BOTTOMRIGHT", -2, 0)
+        frame.note:SetColorTexture(0.42, 0.1, 0.07, 0.45)
+        frame.noteText = Text(frame, "OVERLAY", "GameFontHighlightSmall")
+        frame.noteText:SetPoint("LEFT", 12, 0)
+        frame.noteText:SetPoint("RIGHT", -12, 0)
+        frame.noteText:SetJustifyH("LEFT")
+        frame.noteText:SetWordWrap(false)
+        frame.noteText:SetTextColor(1, 0.72, 0.62)
     end
-    frame.label:SetText(data.header)
+    local notice = data.notice ~= nil
+    frame.note:SetShown(notice)
+    frame.noteText:SetShown(notice)
+    frame.label:SetShown(not notice)
+    frame.line:SetShown(not notice)
+    if notice then
+        frame.noteText:SetText(data.notice)
+    else
+        frame.label:ClearAllPoints()
+        frame.label:SetPoint("LEFT", 10, -3)
+        frame.label:SetText(data.header)
+    end
 end
 
 local function InitCard(card, data)
@@ -1095,7 +1127,7 @@ local function Entries(keys)
     end
     if window.builderPanel then
         list[#list + 1] = {
-            header = "builder", text = "Form Builder",
+            header = "builder", text = ns.BuilderLabel(),
             selected = page == "builder" and #ns.BuilderMacros() == 0,
             onClick = function()
                 ClearSearch()
@@ -1109,27 +1141,6 @@ local function Entries(keys)
                     text = m.name ~= "" and m.name or "(unnamed)",
                     selected = page == "builder" and ns.BuilderSelected() == i,
                     onClick = function() ClearSearch(); page = "builder"; ns.BuilderSelect(i) end,
-                }
-            end
-        end
-    end
-    if window.smartPanel then
-        list[#list + 1] = {
-            header = "smart", text = "Smart Cast",
-            selected = page == "smart" and #ns.SmartMacros() == 0,
-            onClick = function()
-                ClearSearch()
-                if page == "smart" then collapsed.smart = not collapsed.smart
-                else page, collapsed.smart = "smart", nil end
-            end,
-        }
-        if not collapsed.smart then
-            for i = 1, #ns.SmartMacros() do
-                local name = ns.SmartName(i)
-                list[#list + 1] = {
-                    text = name ~= "" and name or "(empty)",
-                    selected = page == "smart" and ns.SmartSelected() == i,
-                    onClick = function() ClearSearch(); page = "smart"; ns.SmartSelect(i) end,
                 }
             end
         end
@@ -1185,7 +1196,6 @@ local function Refresh()
     if not group or not tContains(keys, group) then group = keys[1] end
     if search ~= "" then page = "macros" end
     if page == "builder" and not window.builderPanel then page = "macros" end
-    if page == "smart" and not window.smartPanel then page = "macros" end
     local combat = InCombatLockdown()
 
     local onSettings = page == "settings"
@@ -1200,7 +1210,6 @@ local function Refresh()
     if onSettings then
         window.cards:Hide()
         if window.builderPanel then window.builderPanel:Hide() end
-        if window.smartPanel then window.smartPanel:Hide() end
         window.hint:SetText("")
         window.empty:Hide()
         return
@@ -1211,18 +1220,7 @@ local function Refresh()
     local onBuilder = page == "builder"
     window.cards:SetShown(page == "macros")
     if window.builderPanel then window.builderPanel:SetShown(onBuilder) end
-    if window.smartPanel then window.smartPanel:SetShown(page == "smart") end
     window.action:SetShown(page ~= "settings")
-
-    if page == "smart" then
-        local n, max = #ns.SmartMacros(), ns.SMART_MAX or 12
-        window.action:SetText("New macro")
-        window.action:SetEnabled(n < max)
-        window.hint:SetText("Drag a spell onto the circle (right-click empties it), then drag the circle onto an action bar.")
-        window.empty:Hide()
-        if ns.SmartRefresh then ns.SmartRefresh() end
-        return
-    end
 
     if onBuilder then
         local n, max = #ns.BuilderMacros(), ns.BUILDER_MAX or 8
@@ -1240,7 +1238,7 @@ local function Refresh()
     for _, key in ipairs(search ~= "" and keys or { group }) do
         local g = ns.groups[key]
         for _, macro in ipairs(g.macros) do
-            if ns.Applies(g, macro) and (search == "" or Matches(macro)) then
+            if Listed(g, macro) and (search == "" or Matches(macro)) then
                 shown[#shown + 1] = { group = g, macro = macro }
                 local state = ns.Evaluate(g, macro)
                 if IsAdded(state) then added = added + 1 end
@@ -1259,6 +1257,8 @@ local function Refresh()
         sections[s][#sections[s] + 1] = d
     end
     local headers = search == "" and #order > 1
+    -- another class's macros: a note above them that nobody has tried them in game yet
+    if search == "" and ns.groups[group] and ns.groups[group].untested then copy[1] = { notice = UNTESTED } end
     for _, s in ipairs(order) do
         if headers and s ~= "" then copy[#copy + 1] = { header = s } end
         for _, d in ipairs(sections[s]) do copy[#copy + 1] = d end
@@ -1279,10 +1279,6 @@ end
 local function AddAll()
     if page == "builder" then
         if ns.BuilderNew then ns.BuilderNew() end
-        return
-    end
-    if page == "smart" then
-        if ns.SmartNew then ns.SmartNew() end
         return
     end
     if search == "" then ns.Make(group); return end
@@ -1372,7 +1368,7 @@ local function CreateWindow()
     local view = CreateScrollBoxListLinearView(0, 0, 0, 0, CARD_GAP)
     view:SetElementExtentCalculator(function(_, data) return Layout(data).height end)
     view:SetElementFactory(function(factory, data)
-        if data.header then
+        if data.header or data.notice then
             factory("Button", InitHeader)   -- a different template: its frames never mix with the cards'
         else
             factory("Frame", InitCard)
@@ -1391,18 +1387,11 @@ local function CreateWindow()
     window.empty:SetText("No macros found.")
 
     -- the Form Builder page sits where the cards are
-    if ns.PlayerClass() == "DRUID" and ns.CreateBuilderPanel then
+    if ns.HasBuilder and ns.HasBuilder() and ns.CreateBuilderPanel then
         local panel = ns.CreateBuilderPanel(window)
         panel:SetPoint("TOPLEFT", window.cards, "TOPLEFT", 4, -3)
         panel:SetPoint("BOTTOMRIGHT", window.cards, "BOTTOMRIGHT", 0, 5)
         window.builderPanel = panel
-    end
-
-    if ns.CreateSmartPanel then
-        local panel = ns.CreateSmartPanel(window)
-        panel:SetPoint("TOPLEFT", window.cards, "TOPLEFT", 4, -3)
-        panel:SetPoint("BOTTOMRIGHT", window.cards, "BOTTOMRIGHT", 0, 5)
-        window.smartPanel = panel
     end
 
     -- bottom: Settings, hint, Add all / New macro
@@ -1469,7 +1458,7 @@ end
 
 -- /mab builder: the window, on the Form Builder page
 function ns.ToggleBuilder()
-    if ns.PlayerClass() ~= "DRUID" then ns.Print("the form builder is for druids."); return end
+    if not (ns.HasBuilder and ns.HasBuilder()) then ns.Print("your class has no forms or stances for the Form Builder."); return end
     if not window then CreateWindow() end
     if window:IsShown() and page == "builder" then
         SetWindowShown(false)
@@ -1481,7 +1470,7 @@ function ns.ToggleBuilder()
     end
 end
 
--- open the window on a page: "macros", "builder", "smart" or "settings"
+-- open the window on a page: "macros", "builder" or "settings"
 function ns.ShowPage(p)
     if not window then CreateWindow() end
     ClearSearch()
@@ -1502,14 +1491,31 @@ local settingsCategory
 
 function ns.OpenSettings() ns.ShowPage("settings") end
 
--- the options, built on a frame: the window's Settings page
+-- the options, built on a frame: the window's Settings page. Cards with a small picture by
+-- each title and option; on the right the Categories: which groups the list shows.
 local function BuildOptions(panel)
     local db = MacroBuddyDB
     local refreshers = {}
-    local ROW, COL_W, GAP = 54, 510, 12
+    local ROW, COL_W, GAP = 50, 510, 12
+    local CELL_W, CELL_H = 160, 26
 
-    -- a Legacy card with a ribbon title, rows below it: y = how far down the next row goes
-    local function SettingsCard(title, x, y, intro)
+    -- a small picture: a texture path / file ID, or a class ("DRUID": the game's class circle)
+    local function Pic(parent, size, def, class)
+        local t = parent:CreateTexture(nil, "ARTWORK")
+        t:SetSize(size, size)
+        local coords = class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
+        if coords then
+            t:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles")
+            t:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+        else
+            t:SetTexture(def or QUESTION)
+            t:SetTexCoord(0.07, 0.93, 0.07, 0.93)   -- the icon without its dark edge
+        end
+        return t
+    end
+
+    -- a Legacy card with a ribbon title (and a picture), rows below it: y = where the next row goes
+    local function SettingsCard(title, icon, x, y, intro)
         local card = CreateFrame("Frame", nil, panel)
         card:SetPoint("TOPLEFT", panel, "TOPLEFT", x, -y)
         card:SetWidth(COL_W)
@@ -1521,11 +1527,13 @@ local function BuildOptions(panel)
         card.ribbon:SetPoint("TOPRIGHT", -5, -4)
         card.ribbon:SetHeight(RibbonHeight())
         Atlas(card.ribbon, "Legacy-Challenge-Cards-Ribbon-Blue", true, 0.2, 0.3, 0.5, 0.8)
+        local pic = Pic(card, 22, icon)
+        pic:SetDrawLayer("OVERLAY")
+        pic:SetPoint("LEFT", card.ribbon, "LEFT", 16, -3)
         card.title = Text(card, "OVERLAY", "GameFontHighlightLarge")
-        card.title:SetPoint("LEFT", card.ribbon, "LEFT", 18, -3)
+        card.title:SetPoint("LEFT", pic, "RIGHT", 8, 0)
         card.title:SetText(title)
         card.y = 4 + RibbonHeight() + 10
-        card.height = card.y
         if intro then
             local t = Text(card, "OVERLAY", "GameFontHighlightSmall")
             t:SetPoint("TOPLEFT", 18, -card.y)
@@ -1538,13 +1546,16 @@ local function BuildOptions(panel)
         return card
     end
 
-    local function Option(card, label, desc, get, set, inset)
+    -- a check box, a small picture, the name and a grey line under it
+    local function Option(card, icon, label, desc, get, set, inset)
         local c = CreateFrame("CheckButton", nil, card, "UICheckButtonTemplate")
         c:SetSize(26, 26)
         c:SetPoint("TOPLEFT", 14, -card.y)
-        c:SetHitRectInsets(0, -(COL_W - 60), 0, -(ROW - 30))
+        c:SetHitRectInsets(0, -(COL_W - 60 - (inset or 0)), 0, -(ROW - 30))
+        local pic = Pic(card, 20, icon)
+        pic:SetPoint("LEFT", c, "RIGHT", 4, 0)
         local l = Text(card, "OVERLAY", "GameFontHighlight")
-        l:SetPoint("TOPLEFT", c, "TOPRIGHT", 4, -3)
+        l:SetPoint("LEFT", pic, "RIGHT", 8, 0)
         l:SetPoint("RIGHT", card, "RIGHT", -(inset or 16), 0)
         l:SetJustifyH("LEFT")
         l:SetText(label)
@@ -1576,40 +1587,88 @@ local function BuildOptions(panel)
         return card.y + 8
     end
 
-    -- left column: the addon, then casting
-    local left = SettingsCard("Macro Buddy", 6, 4)
-    Option(left, "Minimap button", "Left click opens this window, right click switches Gather mode.",
+    -- left column: the addon, then the action bars
+    local left = SettingsCard("Macro Buddy", PORTRAIT, 6, 4)
+    Option(left, PORTRAIT, "Minimap button", "Left click opens this window, right click switches Gather mode.",
         function() return not db.minimapHide end,
         function(v) db.minimapHide = not v; if ns.UpdateMinimapButton then ns.UpdateMinimapButton() end end)
-    local hideNames = Option(left, "Hide macro names on bars", "The starting point for every macro: its name is not shown on the action bar. Change one macro with the eye on its card.",
-        function() return db.hideNames and true or false end,
-        function(v) ns.SetHideNamesDefault(v) end, 140)
-    -- the check box's click area stops before the button
-    hideNames:SetHitRectInsets(0, -(COL_W - 60 - 140), 0, -(ROW - 30))
-    local apply = CreateFrame("Button", nil, left, "UIPanelButtonTemplate")
-    local level = left:GetFrameLevel()
-    if type(level) == "number" then apply:SetFrameLevel(level + 5) end
-    apply:SetSize(110, 22)
-    apply:SetPoint("TOPRIGHT", left, "TOPLEFT", COL_W - 14, -(left.y - ROW + 4))
-    apply:SetText("Apply to all")
-    apply:SetScript("OnClick", function() ns.ApplyNamesToAll(); for _, fn in ipairs(refreshers) do fn() end end)
-    Option(left, "Keep only macros on my bars", "Macros are made when you drag a card's icon onto an action bar, and removed again when they are on no bar.",
-        function() return db.barManaged ~= false end,
-        function(v) db.barManaged = v; if v and ns.SweepLater then ns.SweepLater() end; if ns.OnChanged then ns.OnChanged() end end)
-    Option(left, "New macros window", "When you learn a spell that makes a new or better macro, a small window lists it: drag it onto a bar.",
+    Option(left, "Interface\\Icons\\INV_Scroll_03", "New macros window",
+        "When you learn a spell that makes a new or better macro, a small window lists it.",
         function() return db.newMacros and true or false end,
         function(v) db.newMacros = v; if ns.NewMacrosRefresh then ns.NewMacrosRefresh() end end)
-    Finish(left)
+    Option(left, "Interface\\Icons\\INV_Crate_01", "Keep only macros on my bars",
+        "Macros are made when you drag a card's icon onto a bar, and removed when they are on no bar.",
+        function() return db.barManaged ~= false end,
+        function(v) db.barManaged = v; if v and ns.SweepLater then ns.SweepLater() end; if ns.OnChanged then ns.OnChanged() end end)
+    local leftH = Finish(left)
 
-    local casting = SettingsCard("Casting", 6 + COL_W + GAP, 4)
-    Option(casting, "Hold to keep casting", "A held key fires its action again after the global cooldown: hold Prowl or Dash to shift, then cast. Also turns on casting on key down.",
+    local bars = SettingsCard("Action bars", "Interface\\Icons\\INV_Misc_PocketWatch_01", 6, 4 + leftH + GAP)
+    local hideNames = Option(bars, "Interface\\AddOns\\MacroBuddy\\eye_off.tga", "Hide macro names on bars",
+        "The starting point for every macro. Change one with the eye on its card.",
+        function() return db.hideNames and true or false end,
+        function(v) ns.SetHideNamesDefault(v) end, 140)
+    local apply = CreateFrame("Button", nil, bars, "UIPanelButtonTemplate")
+    local level = bars:GetFrameLevel()
+    if type(level) == "number" then apply:SetFrameLevel(level + 5) end
+    apply:SetSize(110, 22)
+    apply:SetPoint("TOPRIGHT", bars, "TOPLEFT", COL_W - 14, -(bars.y - ROW + 4))
+    apply:SetText("Apply to all")
+    apply:SetScript("OnClick", function() ns.ApplyNamesToAll(); for _, fn in ipairs(refreshers) do fn() end end)
+    Option(bars, "Interface\\Icons\\INV_Misc_PocketWatch_01", "Hold to keep casting",
+        "A held key fires its action again after the global cooldown: hold Prowl or Dash to shift, then cast.",
         HoldCasting,
         function(v)
             if not ns.SetHoldCasting(v) then
                 for _, fn in ipairs(refreshers) do fn() end
             end
         end)
-    Finish(casting, "Gather mode is set on the Gather macro (Herbalism): click // on a line to leave it out.")
+    Finish(bars, "Gather mode is set on the Gather macro (Herbalism): click // on a line to leave it out.")
+
+    -- right column: the categories, in three kinds, a grid of small check boxes
+    local cats = SettingsCard("Categories", "Interface\\Icons\\INV_Misc_Book_09", 6 + COL_W + GAP, 4,
+        "Which groups the list shows. Your class and your professions are on by default; another class's macros are there to look at.")
+    local function Heading(text)
+        local h = Text(cats, "OVERLAY", "GameFontNormal")
+        h:SetPoint("TOPLEFT", 18, -cats.y)
+        h:SetText(text)
+        cats.y = cats.y + 20
+    end
+    local function Cell(key, n)
+        local g = ns.groups[key]
+        local col, row = (n - 1) % 3, math.floor((n - 1) / 3)
+        local c = CreateFrame("CheckButton", nil, cats, "UICheckButtonTemplate")
+        c:SetSize(22, 22)
+        c:SetPoint("TOPLEFT", 14 + col * CELL_W, -(cats.y + row * CELL_H))
+        c:SetHitRectInsets(0, -(CELL_W - 30), 0, 0)
+        local first
+        for _, m in ipairs(g.macros) do first = first or m end
+        local icon = g.icon and ns.ResolveIcon(g.icon) or (first and IconOf(first))
+        local pic = Pic(cats, 18, icon, g.kind == "class" and g.class)
+        pic:SetPoint("LEFT", c, "RIGHT", 2, 0)
+        local l = Text(cats, "OVERLAY", "GameFontHighlight")
+        l:SetPoint("LEFT", pic, "RIGHT", 6, 0)
+        l:SetText(g.label)
+        local cc = g.kind == "class" and RAID_CLASS_COLORS and RAID_CLASS_COLORS[g.class]
+        if cc then l:SetTextColor(cc.r, cc.g, cc.b) end
+        c:SetChecked(ns.GroupShown(key))
+        c:SetScript("OnClick", function(self) ns.SetGroupShown(key, self:GetChecked() and true or false) end)
+        refreshers[#refreshers + 1] = function() c:SetChecked(ns.GroupShown(key)) end
+    end
+    local function Grid(title, keep)
+        local keys = {}
+        for _, key in ipairs(ns.groupOrder) do
+            local g = ns.groups[key]
+            if g and keep(g, key) then keys[#keys + 1] = key end
+        end
+        if #keys == 0 then return end
+        Heading(title)
+        for n, key in ipairs(keys) do Cell(key, n) end
+        cats.y = cats.y + math.ceil(#keys / 3) * CELL_H + 8
+    end
+    Grid("For everyone", function(g, key) return not g.kind and (key ~= "custom" or #g.macros > 0) end)
+    Grid("Classes", function(g) return g.kind == "class" end)
+    Grid("Professions", function(g) return g.kind == "profession" end)
+    Finish(cats)
 
     -- the game's settings can change outside this page: read them again when it opens
     panel:HookScript("OnShow", function()

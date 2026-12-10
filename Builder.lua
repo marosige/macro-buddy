@@ -1,28 +1,57 @@
 --[[
-Form Builder (druids; "Form Builder" in the main window, /mab builder opens it):
-build one macro at a time. The page lists your forms, each with a slot next to its icon;
-drag a spell from the spellbook (or an item from your bags) into a slot. The macro casts the spell of the
-form you are in, so one button on any bar does something different in Bear,
-Cat, Travel ... It is rewritten by itself when you edit it, learn a form or
-change spec (after combat if needed).
+Form Builder ("Form Builder" in the main window, /mab builder opens it), for every class
+with forms or stances: druid forms, warrior stances (the Stance Builder), priest
+Shadowform, shaman Ghost Wolf, rogue Stealth. Build one macro at a time: the page lists
+the forms, each with a slot next to its icon; drag a spell from the spellbook (or an item
+from your bags, or a macro) into a slot. The macro casts the spell of the form you are
+in, so one button on any bar does something different in each. It is rewritten by
+itself when you edit it, learn a form or change spec (after combat if needed).
 ]]
 
 local ADDON, ns = ...
 
 local MAX_BODY, MAX_MACROS = 255, 8
 
--- form rows. ids: the form spells (Forever / retail IDs), used to find the form index
--- at the time the macros are written (indexes depend on which forms you know).
-local FORMS = {
-    { key = "none",    name = "No form",   cond = "noform" },
-    { key = "bear",    name = "Bear",      ids = { 9634, 5487 } },   -- Dire Bear Form when you have it, else Bear Form
-    { key = "aquatic", name = "Aquatic",   ids = { 1066 } },
-    { key = "cat",     name = "Cat",       ids = { 768 } },
-    { key = "travel",  name = "Travel",    ids = { 783 } },
-    { key = "moonkin", name = "Moonkin",   ids = { 24858 } },
+-- form rows per class. ids: the form spells, used to find the form index at the time the
+-- macros are written (indexes depend on which forms you know). A row with cond instead of
+-- ids is always there (No form; the rogue's stealth, which is a condition of its own);
+-- icon = a spell whose picture the row shows. also = more conditions on top of the form
+-- ("stealth": the prowling cat); such a row is cast first, before the plain form's row.
+local NO_FORM = { key = "none", name = "No form", cond = "noform" }
+local CLASS_FORMS = {
+    DRUID = { label = "Form Builder", forms = {
+        NO_FORM,
+        { key = "bear",    name = "Bear",      ids = { 9634, 5487 } },   -- Dire Bear Form when you have it, else Bear Form
+        { key = "aquatic", name = "Aquatic",   ids = { 1066 } },
+        { key = "cat",     name = "Cat",       ids = { 768 } },
+        { key = "prowl",   name = "Cat (Prowl)", ids = { 768 }, also = "stealth", icon = 5215 },
+        { key = "travel",  name = "Travel",    ids = { 783 } },
+        { key = "moonkin", name = "Moonkin",   ids = { 24858 } },
+    } },
+    WARRIOR = { label = "Stance Builder", forms = {
+        { key = "battle",    name = "Battle Stance",    ids = { 2457 } },
+        { key = "defensive", name = "Defensive Stance", ids = { 71 } },
+        { key = "berserker", name = "Berserker Stance", ids = { 2458 } },
+    } },
+    PRIEST = { label = "Form Builder", forms = { NO_FORM, { key = "shadow", name = "Shadowform", ids = { 15473 } } } },
+    SHAMAN = { label = "Form Builder", forms = { NO_FORM, { key = "wolf", name = "Ghost Wolf", ids = { 2645 } } } },
+    ROGUE = { label = "Stealth Builder", forms = {
+        { key = "none",    name = "Not in stealth", cond = "nostealth", icon = 1752 },   -- Sinister Strike
+        { key = "stealth", name = "Stealth",        cond = "stealth",   icon = 1784 },
+    } },
 }
-local FORM_SPELLS = {}   -- every form spell: cast with "!" so pressing it never leaves the form
-for _, f in ipairs(FORMS) do for _, id in ipairs(f.ids or {}) do FORM_SPELLS[id] = true end end
+
+-- this character's forms (nil: the class has none, so no Form Builder)
+local function ClassForms() return CLASS_FORMS[ns.PlayerClass()] end
+local function Forms() local c = ClassForms(); return c and c.forms or {} end
+function ns.HasBuilder() return ClassForms() ~= nil end
+function ns.BuilderLabel() local c = ClassForms(); return c and c.label or "Form Builder" end
+
+-- every form spell: cast with "!" so pressing it never leaves the form
+local FORM_SPELLS = {}
+for _, c in pairs(CLASS_FORMS) do
+    for _, f in ipairs(c.forms) do for _, id in ipairs(f.ids or {}) do FORM_SPELLS[id] = true end end
+end
 
 
 local frame, cells = nil, {}
@@ -64,33 +93,38 @@ end
 
 local NO_FORM_ICON_SPELL = 5185   -- Healing Touch: the No form icon when the race picture is missing
 
--- every form, in the order of FORMS: the ones you know have their "[form:N]" condition,
+-- every form of the class, in order: the ones you know have their "[form:N]" condition,
 -- the others are listed too (learned = false): fill them in now, they work once you learn the form
 local function ActiveForms()
     local byKey = {}
     local num = GetNumShapeshiftForms and GetNumShapeshiftForms() or 0
     for i = 1, num do
         local _, _, _, spellID = GetShapeshiftFormInfo(i)
-        for _, f in ipairs(FORMS) do
+        for _, f in ipairs(Forms()) do
             for _, id in ipairs(f.ids or {}) do
-                if id == spellID then byKey[f.key] = { cond = "form:" .. i, icon = Texture(id) } end
+                if id == spellID then
+                    byKey[f.key] = { cond = "form:" .. i .. (f.also and ("," .. f.also) or ""),
+                                     icon = Texture(f.icon or id) }
+                end
             end
         end
     end
     local list = {}
-    for _, f in ipairs(FORMS) do
-        if f.key == "none" then
-            list[#list + 1] = { key = "none", name = "No form", cond = "noform", learned = true, icon = (ns.RaceIcon and ns.RaceIcon()) or Texture(NO_FORM_ICON_SPELL) }
+    for _, f in ipairs(Forms()) do
+        if f.cond then   -- always there: No form (your race picture), the rogue's stealth rows
+            local icon = f.icon and Texture(f.icon) or (ns.RaceIcon and ns.RaceIcon()) or Texture(NO_FORM_ICON_SPELL)
+            list[#list + 1] = { key = f.key, name = f.name, cond = f.cond, learned = true, icon = icon }
         else
             local k = byKey[f.key]
             local icon = k and k.icon
+            if not icon and f.icon then icon = Texture(f.icon) end
             if not icon then   -- the best form spell of this kind that you know, else the last one
                 for _, id in ipairs(f.ids) do
                     if ns.Known(id) then icon = Texture(id); break end
                 end
                 icon = icon or Texture(f.ids[#f.ids])
             end
-            list[#list + 1] = { key = f.key, name = f.name, cond = k and k.cond, learned = k ~= nil, icon = icon }
+            list[#list + 1] = { key = f.key, name = f.name, cond = k and k.cond, learned = k ~= nil, icon = icon, also = f.also }
         end
     end
     return list
@@ -144,7 +178,11 @@ end
 -- depend on the form).
 local function MacroBody(m, forms, tok)
     local parts, extra, left = {}, {}, false
-    for _, f in ipairs(forms) do
+    -- rows with more conditions ("Cat (Prowl)") first: the first branch that fits is cast
+    local ordered = {}
+    for _, f in ipairs(forms) do if f.also then ordered[#ordered + 1] = f end end
+    for _, f in ipairs(forms) do if not f.also then ordered[#ordered + 1] = f end end
+    for _, f in ipairs(ordered) do
         local id = f.cond and m.spells[f.key]
         if MacroOf(id) then
             local text = ns.MacroText(MacroOf(id))
@@ -232,7 +270,10 @@ end
 local QUESTION = 134400
 local SLOT_H, SLOT_GAP_X, SLOT_GAP_Y = 36, 10, 4
 local SLOTS_TOP = -96
-local PREVIEW_TOP = SLOTS_TOP - 3 * (SLOT_H + SLOT_GAP_Y) - 2
+-- the slots are two to a row; the macro text starts under the last row
+local function PreviewTop()
+    return SLOTS_TOP - math.ceil(#Forms() / 2) * (SLOT_H + SLOT_GAP_Y) - 2
+end
 
 -- what the cursor carries: a spell ID, or "item:ID"
 local function SpellFromCursor()
@@ -264,7 +305,7 @@ local function Refresh()
     if strtrim(frame.name:GetText() or "") ~= m.name then frame.name:SetText(m.name) end
     local forms = ActiveForms()
     local icon
-    for r = 1, #FORMS do
+    for r = 1, #cells do
         local f, cell = forms[r], cells[r]
         cell.form = f and f.key
         cell:SetShown(f ~= nil)
@@ -293,7 +334,7 @@ local function Refresh()
     for _, f in ipairs(forms) do if not f.learned and m.spells[f.key] then later = true end end
     -- the whole macro, full width under the slots, with its flow rows
     local used = frame.preview:Set(body, body and MacroBody(m, forms, true))
-    frame.card:SetHeight(-PREVIEW_TOP + used + 50)
+    frame.card:SetHeight(-PreviewTop() + used + 50)
     local owned = ns.OwnedTable(true)
     local note = ""
     if m.name ~= "" and ns.FindMacro(m.name) and not owned[m.name] then
@@ -469,7 +510,7 @@ local function CreatePanel(parent)
     frame.card = card
     card:SetPoint("TOPLEFT")
     card:SetPoint("TOPRIGHT")
-    card:SetHeight(-SLOTS_TOP + 3 * (SLOT_H + SLOT_GAP_Y) + 84)
+    card:SetHeight(-PreviewTop() + 82)
     ns.DressCard(card, true)
     ns.SetCardState(card, true, false)   -- a character macro: the brown ribbon
     card.label:Hide()                    -- the name box takes its place
@@ -509,11 +550,13 @@ local function CreatePanel(parent)
         end
     end)
     card.desc:SetPoint("RIGHT", card, "RIGHT", -20, 0)
-    card.desc:SetText("One button for every form: it casts what is in the slot of the form you are in.")
+    card.desc:SetText(ns.PlayerClass() == "WARRIOR"
+        and "One button for every stance: it casts what is in the slot of the stance you are in."
+        or "One button for every form: it casts what is in the slot of the form you are in.")
 
-    for r = 1, #FORMS do cells[r] = CreateCell(r) end
+    for r = 1, #Forms() do cells[r] = CreateCell(r) end
 
-    frame.preview = ns.CreatePreview(card, PREVIEW_TOP)
+    frame.preview = ns.CreatePreview(card, PreviewTop())
     frame.body = ns.Text(card, "OVERLAY", "GameFontHighlightSmall")
     frame.body:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 22, 16)
     frame.body:SetPoint("RIGHT", card, "RIGHT", -130, 0)
@@ -553,7 +596,7 @@ for _, e in ipairs({ "PLAYER_REGEN_ENABLED", "UPDATE_SHAPESHIFT_FORMS", "SPELLS_
     pcall(f.RegisterEvent, f, e)
 end
 f:SetScript("OnEvent", function(_, event)
-    if not MacroBuddyCharDB or ns.PlayerClass() ~= "DRUID" then return end
+    if not MacroBuddyCharDB or not ClassForms() then return end
     local b = MacroBuddyCharDB.builder
     if not b or not b.macros or #b.macros == 0 then return end
     if event == "PLAYER_REGEN_ENABLED" and not pending then return end
