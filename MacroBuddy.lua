@@ -143,8 +143,13 @@ local function DropUnlearned(template)
                     keep[#keep + 1] = clause
                     if not isTip then kept = kept + 1 end
                 elseif not isTip then
-                    local name = Resolve(tokens[1])
-                    dropped[#dropped + 1] = name or tokens[1]
+                    -- name the spell of the branch, not its "[form:{form:2457}]" condition
+                    local spell
+                    for _, t in ipairs(tokens) do
+                        if not t:find("^form:") and not t:find("^best:") then spell = t; break end
+                    end
+                    spell = spell or (tokens[1] and tokens[1]:match("^form:([%d|]+)$"))
+                    dropped[#dropped + 1] = (spell and Resolve(spell)) or tokens[1]
                 end
             end
             if #keep > 0 then
@@ -516,26 +521,45 @@ local function NamesChanged()
     Changed()
 end
 
--- show / hide one macro's name on the action bar (the eye on its card)
-function ns.SetHideName(name, hide)
+-- One macro's name on the action bar has three states (the eye on its card):
+--   "default"  follows the setting "Hide macro names on bars"
+--   "show"     always shown, whatever the setting says
+--   "hide"     always hidden
+-- db.nameOverride[name] = true (hide) / false (show); no entry = default.
+function ns.NameMode(name)
+    local o = db.nameOverride and db.nameOverride[name]
+    if o == true then return "hide" end
+    if o == false then return "show" end
+    return "default"
+end
+
+function ns.SetNameMode(name, mode)
     db.nameOverride = db.nameOverride or {}
-    -- only a choice that differs from the default is remembered
-    if hide ~= (db.hideNames and true or false) then
-        db.nameOverride[name] = hide     -- (not "x and false or nil": that is nil)
+    if mode == "hide" then
+        db.nameOverride[name] = true
+    elseif mode == "show" then
+        db.nameOverride[name] = false
     else
         db.nameOverride[name] = nil
     end
     NamesChanged()
 end
 
--- the settings button: every macro follows the default again (the eyes are cleared)
-function ns.ApplyNamesToAll()
-    db.nameOverride = {}
-    NamesChanged()
-    Print("every macro follows the setting now (" .. (db.hideNames and "names hidden" or "names shown") .. ").")
+-- how many macros are forced to show or hide their name
+function ns.ForcedNames()
+    local n = 0
+    for _ in pairs(db.nameOverride or {}) do n = n + 1 end
+    return n
 end
 
--- settings: the default for every macro (the ones you set by hand keep their choice)
+-- the settings button: every macro follows the setting again
+function ns.ClearNameModes()
+    db.nameOverride = {}
+    NamesChanged()
+    Print("every macro follows the setting again (" .. (db.hideNames and "names hidden" or "names shown") .. ").")
+end
+
+-- settings: the default for every macro (the forced ones keep their choice)
 function ns.SetHideNamesDefault(hide)
     db.hideNames = hide and true or false
     NamesChanged()

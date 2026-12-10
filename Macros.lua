@@ -79,7 +79,7 @@ ns.groups = {
               desc = "Mouseover curse removal.",
               body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {2782}" },
             { name = "Poison", section = "Support", icon = 2893,
-              desc = "Mouseover poison cure.",
+              desc = "Mouseover poison cure: Abolish Poison once you know it, else Cure Poison.",
               body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {2893|8946}" },
             { name = "MotW", section = "Support", icon = 1126,
               desc = "Mouseover buff.",
@@ -189,6 +189,11 @@ ns.groups = {
             { name = "Shadowform", section = "Combat", icon = 15473,
               desc = "Pressed again in the form it does nothing.",
               body = "#showtooltip\n/cast [noform:{form:15473}] {15473}" },
+            -- Shadowform stays on when you press it again: this takes it off (your race picture, like
+            -- the druid's Formless: back to the plain priest)
+            { name = "Shadowform Off", section = "Combat", texture = { race = true, fallback = { spell = 2050 } },
+              desc = "Takes Shadowform off.",
+              body = "/cancelaura {15473}" },
         },
     },
     ---------------------------------------------------------------------------
@@ -274,6 +279,11 @@ ns.groups = {
             { name = "Ghost Wolf", section = "Combat", icon = 2645,
               desc = "Pressed again in the form it does nothing.",
               body = "#showtooltip\n/cast [noform:{form:2645}] {2645}" },
+            -- Ghost Wolf stays on when you press it again: this takes you out of it and off your mount,
+            -- like the druid's Formless (your race picture)
+            { name = "Formless", section = "Combat", texture = { race = true, fallback = { spell = 331 } },
+              desc = "Out of Ghost Wolf and off your mount.",
+              body = "/dismount\n/cancelform" },
         },
     },
     ---------------------------------------------------------------------------
@@ -363,11 +373,12 @@ ns.groups = {
         untested = true,
         perChar = true,
         macros = {
-            { name = "Stealth", section = "Stealth", icon = 1784,
+            { name = "Stealth", section = "Stealth", icon = 1856,   -- the fog picture (Vanish), the one players know as stealth
               desc = "Pressed again in stealth it does nothing.",
               body = "#showtooltip\n/cast [nostealth] {1784}" },
-            -- Stealth stays on when you press it again: this takes it off (Flare's picture: it reveals stealth)
-            { name = "Stealth Off", section = "Stealth", texture = { spell = 1543 },
+            -- Stealth stays on when you press it again: this takes it off (Prowl's picture: the druid's
+            -- Prowl Off has the rogue's fog, this one the druid's cat)
+            { name = "Stealth Off", section = "Stealth", texture = { spell = 5215 },
               desc = "Takes Stealth off.",
               body = "/cancelaura {1784}" },
             { name = "Sap", section = "Stealth", icon = 6770,

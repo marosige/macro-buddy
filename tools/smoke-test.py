@@ -72,8 +72,8 @@ ScrollUtil = {InitScrollBoxListWithScrollBar = function(box, bar, view)
     local list = {}
     if view.calc then CARDS = list else ROWS = list end   -- cards vs the My Macros rows
     for i, d in ipairs(dp.items) do
-      if d.header or d.notice then
-        assert(view.calc(i, d) == (d.notice and 24 or 34), "header / notice height")
+      if d.header then
+        assert(view.calc(i, d) == 34, "header height")
         local init
         view.factory(function(_, fn) init = fn end, d)
         init(CreateFrame("Button"), d)
@@ -227,6 +227,15 @@ lua.execute(r"""
   UnitClass = function() return "Hunter", "HUNTER" end
   assert(not ns_.HasBuilder(), "hunter: no forms")
   UnitClass = function() return "Druid", "DRUID" end
+  -- a druid looking at the warrior macros: the stance is named, the missing spells too
+  NAMES[100], NAMES[2457] = "Charge", "Battle Stance"
+  NOT_KNOWN[100], NOT_KNOWN[2457] = true, true
+  local charge
+  for _, mac in ipairs(ns_.groups.warrior.macros) do if mac.name == "Charge" then charge = mac end end
+  local state, _, why = ns_.Evaluate(ns_.groups.warrior, charge)
+  assert(state == "needspell" and why == "needs Charge, Battle Stance", tostring(why))
+  local rows = ns_.MacroFlow(charge)
+  assert(rows[1].cond:find("in |T3457:14|t Battle Stance", 1, true), rows[1].cond)
   ns_.SetGroupShown("priest", true)
   assert(ns_.GroupShown("priest"), "switched on in the settings")
   ns_.ShowPage("macros")
@@ -239,10 +248,15 @@ lua.execute(r"""
   box.GetText = function() return "" end
   box.scripts.OnTextChanged(box, true)
   ns_.SetGroupShown("priest", false)
-  ns_.groups.general.untested = true   -- the note row above an untested list draws
+  ns_.groups.general.untested = true   -- the note above an untested list
+  local shown
+  local note = MacroBuddyWindow.note
+  note.SetShown = function(_, v) shown = v end
   ns_.ShowPage("macros")
+  assert(shown == true, "note shown above an untested list")
   ns_.groups.general.untested = nil
   ns_.ShowPage("macros")
+  assert(shown == false, "no note above a tested list")
 """)
 lua.execute('SlashCmdList.MACROBUDDY("grass")')
 assert lua.eval("CV.groundEffectDist") == "0"
@@ -338,7 +352,7 @@ lua.execute(r"""
   expect("druid", "Rejuv", "If|mouseover friend|/cast|Rejuvenation|774\n"
     .. "Else if|target friend|/cast|Rejuvenation|774\n"
     .. "Else||/cast|Rejuvenation on you|774")
-  expect("druid", "Travel", "If|swimming and in that form (not learned yet)|/cast|nothing, you are already there|nil\n"
+  expect("druid", "Travel", "If|swimming and in |T2066:14|t Aquatic Form|/cast|nothing, you are already there|nil\n"
     .. "Else if|swimming|/cast|Aquatic Form|1066\n"
     .. "Else if|outdoors and in |T0:14|t form 3|/cast|nothing, you are already there|nil\n"
     .. "Else if|outdoors|/cast|Travel Form|783\n"
@@ -497,10 +511,10 @@ lua.execute(r"""
   ActionBarButtonEventsFrame = {ForEachFrame = function(_, fn) for _, b in ipairs(buttons) do fn(b) end end}
   BARS[7] = i
   BARS[8] = {"spell", 774}
-  ns_.SetHideName("Sit", true)
+  ns_.SetNameMode("Sit", "hide")
   assert(MACROS[i].name == "Sit" and ns_.FindMacro("Sit") == i, "the macro keeps its name")
   assert(alpha[7] == 0 and alpha[8] == 1, "button text hidden for that macro only")
-  ns_.SetHideName("Sit", false)
+  ns_.SetNameMode("Sit", "default")
   assert(alpha[7] == 1, "name back on the button")
   BARS[7], BARS[8] = nil, nil
   ActionBarButtonEventsFrame = nil
@@ -527,12 +541,14 @@ lua.execute(r"""
   ns_.SetHideNamesDefault(true)
   assert(MACROS[i].name == "Sit", "default hide: never renamed")
   assert(ns_.NameHidden("Sit") and ns_.FindMacro("Sit") == i)
-  ns_.SetHideName("Sit", false)     -- this one shows its name although the default hides
-  assert(not ns_.NameHidden("Sit"), "own choice beats the default")
+  ns_.SetNameMode("Sit", "show")     -- forced: shows its name although the default hides
+  assert(not ns_.NameHidden("Sit") and ns_.NameMode("Sit") == "show", "forced beats the default")
   ns_.SetHideNamesDefault(false)
-  assert(MACROS[i].name == "Sit")
-  ns_.SetHideName("Sit", true); ns_.SetHideName("Sit", false)
-  assert(next(MacroBuddyDB.nameOverride or {}) == nil, "a choice equal to the default is forgotten")
+  assert(MACROS[i].name == "Sit" and ns_.NameMode("Sit") == "show", "stays forced")
+  ns_.SetNameMode("Sit", "hide")
+  assert(ns_.NameHidden("Sit") and ns_.ForcedNames() == 1)
+  ns_.ClearNameModes()
+  assert(ns_.NameMode("Sit") == "default" and not ns_.NameHidden("Sit") and ns_.ForcedNames() == 0, "reset eyes")
 """)
 lua.execute(r"""
   local g = ns_.groups.general

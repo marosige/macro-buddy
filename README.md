@@ -38,9 +38,9 @@ A macro with several spells leaves out the ones you haven't learned (the rest st
 Everywhere a spell is shown (the code panel of a card, the Form Builder slots) a spell or form you haven't learned yet is marked in red: "not learned yet". The macro is still made, and works once you learn it. The Form Builder lists every form; the Bear row uses Dire Bear Form when you have it, else Bear Form, and a form you haven't learned is left out of the macro until you do.
 
 ## Macros are made for you
-The eye next to a card's name (crossed out when hidden) hides the macro's name on the action bar: the text on the button is made invisible, the macro keeps its name (the game's own action bars; no limit). The setting "Hide macro names on bars" is the starting point for every macro (default: names shown); the eye changes one macro, which then keeps its own choice. **Apply to all** next to the setting clears every eye, so all macros follow the setting.
+The eye next to a card's name (open = the name shows on the action bar, crossed out = hidden) has three states: click it for a small menu. **Follow the setting** (a dim eye: the setting "Hide macro names on bars" decides, default: names shown), **Always show** or **Always hide** (a bright eye: this macro keeps its choice whatever the setting says). **Reset eyes** next to the setting puts every macro back to following it. The macro keeps its name: only the text on the game's action buttons is made invisible.
 The macros you have are brought up to date by themselves at every login and `/reload` (nothing new is made: a macro you removed stays removed).
-Macro Buddy manages your macros like a spellbook. **Drag a card's icon onto an action bar** and the macro is made and picked up; you never need to open `/macro`. A macro that is on no action bar is removed again a moment later (never during combat). Only the bars of the active specialization can be read, so what is on your bars is remembered per character and spec: a general macro stays while it is on any of your characters' bars, and nothing is removed until Macro Buddy has seen the bars of both specs once. Click the icon to run it. If you prefer adding and removing by hand, switch off "Keep only macros on my bars" in the Settings.
+Macro Buddy manages your macros like a spellbook. **Drag a card's icon onto an action bar** and the macro is made and picked up; you never need to open `/macro`. A macro that is on no action bar is removed again a moment later (never during combat). Only the bars of the active specialization can be read, so what is on your bars is remembered per character and spec: a general macro stays while it is on any of your characters' bars, and nothing is removed until Macro Buddy has seen the bars of both specs once. Click the icon to run it. If you prefer adding and removing by hand, switch off "Delete macros that are on no bar" in the Settings.
 
 ## Form Builder (classes with forms or stances)
 
@@ -63,7 +63,7 @@ Left click opens the window, right click switches Gather mode on and off (a gree
 | Command | Action |
 | --- | --- |
 | `/mab` | open the Macro Buddy window |
-| `/mab make` | bring the macros you have up to date (with "Keep only macros on my bars" off: create them all) |
+| `/mab make` | bring the macros you have up to date (with "Delete macros that are on no bar" off: create them all) |
 | `/mab gather` | Gather mode on / off |
 | `/mab herbs`, `/mab grass`, `/mab autoloot`, `/mab keyloot` | one of the gathering switches |
 | `/mab minimap` | show / hide the minimap button |

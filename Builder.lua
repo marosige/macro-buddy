@@ -17,16 +17,20 @@ local MAX_BODY, MAX_MACROS = 255, 8
 -- ids is always there (No form; the rogue's stealth, which is a condition of its own);
 -- icon = a spell whose picture the row shows. also = more conditions on top of the form
 -- ("stealth": the prowling cat); such a row is cast first, before the plain form's row.
+-- col = the column of the page the row sits in (1 left, 2 right), read top to bottom:
+-- forms that belong together stay under each other (Cat, then Cat (Prowl)). Without
+-- col the rows fill the left column first, then the right one.
 local NO_FORM = { key = "none", name = "No form", cond = "noform" }
 local CLASS_FORMS = {
     DRUID = { label = "Form Builder", forms = {
-        NO_FORM,
-        { key = "bear",    name = "Bear",      ids = { 9634, 5487 } },   -- Dire Bear Form when you have it, else Bear Form
-        { key = "aquatic", name = "Aquatic",   ids = { 1066 } },
-        { key = "cat",     name = "Cat",       ids = { 768 } },
-        { key = "prowl",   name = "Cat (Prowl)", ids = { 768 }, also = "stealth", icon = 5215 },
-        { key = "travel",  name = "Travel",    ids = { 783 } },
-        { key = "moonkin", name = "Moonkin",   ids = { 24858 } },
+        -- left: the caster and getting around (Moonkin, a talent, at the bottom); right: the melee forms
+        { key = "none",    name = "No form",   cond = "noform", col = 1 },
+        { key = "travel",  name = "Travel",    ids = { 783 }, col = 1 },
+        { key = "aquatic", name = "Aquatic",   ids = { 1066 }, col = 1 },
+        { key = "moonkin", name = "Moonkin",   ids = { 24858 }, col = 1 },   -- last: a talent, not every druid has it
+        { key = "bear",    name = "Bear",      ids = { 9634, 5487 }, col = 2 },   -- Dire Bear Form when you have it, else Bear Form
+        { key = "cat",     name = "Cat",       ids = { 768 }, col = 2 },
+        { key = "prowl",   name = "Cat (Prowl)", ids = { 768 }, also = "stealth", icon = 5215, col = 2 },
     } },
     WARRIOR = { label = "Stance Builder", forms = {
         { key = "battle",    name = "Battle Stance",    ids = { 2457 } },
@@ -270,9 +274,23 @@ end
 local QUESTION = 134400
 local SLOT_H, SLOT_GAP_X, SLOT_GAP_Y = 36, 10, 4
 local SLOTS_TOP = -96
--- the slots are two to a row; the macro text starts under the last row
+-- where slot r sits: column (0 left, 1 right) and row, read down each column
+local function SlotPlace(r)
+    local forms = Forms()
+    if forms[r] and forms[r].col then
+        local row = 0
+        for i = 1, r - 1 do if forms[i].col == forms[r].col then row = row + 1 end end
+        return forms[r].col - 1, row
+    end
+    local rows = math.ceil(#forms / 2)
+    return (r > rows) and 1 or 0, (r - 1) % rows
+end
+
+-- the macro text starts under the longest column
 local function PreviewTop()
-    return SLOTS_TOP - math.ceil(#Forms() / 2) * (SLOT_H + SLOT_GAP_Y) - 2
+    local rows = 0
+    for r = 1, #Forms() do rows = math.max(rows, select(2, SlotPlace(r)) + 1) end
+    return SLOTS_TOP - rows * (SLOT_H + SLOT_GAP_Y) - 2
 end
 
 -- what the cursor carries: a spell ID, or "item:ID"
@@ -362,7 +380,7 @@ local function CreateCell(r)
     local card = frame.card
     local holder = CreateFrame("Frame", nil, card)
     holder:SetHeight(SLOT_H)
-    local col, row = (r - 1) % 2, math.floor((r - 1) / 2)
+    local col, row = SlotPlace(r)
     local y = SLOTS_TOP - row * (SLOT_H + SLOT_GAP_Y)
     if col == 0 then
         holder:SetPoint("TOPLEFT", card, "TOPLEFT", 20, y)

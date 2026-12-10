@@ -2,7 +2,7 @@
 Bars: Macro Buddy manages your macros like a spellbook. A macro is made when you
 drag its icon out of the window (the window does it); a macro of ours that is on
 no action bar is removed again, so /macro never fills up. Switch it off in the
-Settings ("Keep only macros on my bars") to add and remove them by hand.
+Settings ("Delete macros that are on no bar") to add and remove them by hand.
 
 Checked a moment after the cursor or a bar changes, out of combat, never while a
 macro is on the cursor, and not until the bars have loaded after login.
