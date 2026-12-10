@@ -10,11 +10,13 @@ A macro:
     desc  = short description shown in the Macro Buddy window
     icon  = spell ID whose icon the window shows (optional)
     item  = item ID whose icon the window shows (optional)
-    texture = a fitting icon of its own for the macro (optional, path or { item = id });
-              used when "Creative icons" is on and the macro has no #showtooltip
+    icon2 = a second spell ID: the card shows icon2 big and icon as a small badge (optional)
+    section = a heading in the list that groups similar macros (optional);
+    texture = a fitting icon of its own for the macro (optional): a file ID, { item = id } or { spell = id } (never a path: the game may not take one);
+              used when the macro has no #showtooltip
     cat   = the kind of macro (emote, command, marker, gather): the general icon of
-            that kind is used otherwise (see ns.categoryIcons); no #showtooltip
-            and no kind: the general question mark
+            that kind is used when there is no texture (see ns.categoryIcons); no
+            #showtooltip, no texture and no kind: the question mark
     body  = macro text (max 255 characters).
             {774}        -> name of spell 774 in your client's language
             {9634|5487}  -> the first of these spells you know; if none, the last one
@@ -28,17 +30,18 @@ A group:
 Spell IDs: the number in a Wowhead Classic URL, e.g. .../spell=774/...
 ]]
 
--- One general icon per kind of macro; used for macros without a #showtooltip when
--- "Creative icons" is off, and for those without a creative icon of their own.
--- A path, or { item = id } / { spell = id }. Anything else gets the question mark.
+-- One general icon per kind of macro; used for macros without a #showtooltip and without
+-- an icon of their own (texture).
+-- A file ID, or { item = id } / { spell = id }. Anything else gets the question mark.
 ns.categoryIcons = {
-    emote   = "Interface\\GossipFrame\\ChatBubbleGossipIcon",
-    command = "Interface\\Icons\\INV_Misc_Gear_01",
-    marker  = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8",
+    emote   = { item = 5976 },
+    command = { item = 2901 },
+    marker  = 137008,
+    chat    = { spell = 1459 },
     gather  = { item = 2447 },
 }
 
-ns.groupOrder = { "general", "druid", "herb", "custom" }
+ns.groupOrder = { "general", "markers", "emotes", "chat", "consumables", "druid", "herb", "custom" }
 
 ns.groups = {
     ---------------------------------------------------------------------------
@@ -48,85 +51,93 @@ ns.groups = {
         perChar = true,
         macros = {
             -- Heals: mouseover friend > target friend > yourself
-            { name = "Rejuv", icon = 774,
-              desc = "Casts Rejuvenation on the friend under your mouse, else your target, else yourself.",
+            { name = "Rejuv", section = "Healing", icon = 774,
+              desc = "Mouseover heal over time.",
               body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {774}" },
-            { name = "Regrowth", icon = 8936,
-              desc = "Casts Regrowth on the friend under your mouse, else your target, else yourself.",
+            { name = "Regrowth", section = "Healing", icon = 8936,
+              desc = "Mouseover heal, plus heal over time.",
               body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {8936}" },
-            { name = "Healing Touch", icon = 5185,
-              desc = "Casts Healing Touch on the friend under your mouse, else your target, else yourself.",
+            { name = "Healing Touch", section = "Healing", icon = 5185,
+              desc = "Mouseover big heal.",
               body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {5185}" },
-            { name = "Swiftmend", icon = 18562,
-              desc = "Casts Swiftmend on the friend under your mouse, else your target, else yourself.",
+            { name = "Swiftmend", section = "Healing", icon = 18562,
+              desc = "Mouseover instant heal.",
               body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {18562}" },
-            { name = "Innervate", icon = 29166,
-              desc = "Casts Innervate on the friend under your mouse, else your target, else yourself.",
+            { name = "Innervate", section = "Support", icon = 29166,
+              desc = "Mouseover mana for a healer.",
               body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {29166}" },
-            { name = "Curse", icon = 2782,
-              desc = "Removes a curse from the friend under your mouse, else your target, else yourself.",
+            { name = "Curse", section = "Support", icon = 2782,
+              desc = "Mouseover curse removal.",
               body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {2782}" },
-            { name = "Poison", icon = 2893,
-              desc = "Removes a poison from the friend under your mouse, else your target, else yourself.",
+            { name = "Poison", section = "Support", icon = 2893,
+              desc = "Mouseover poison cure.",
               body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {2893|8946}" },
-            { name = "MotW", icon = 1126,
-              desc = "Buffs the friend under your mouse, else your target, else yourself, with Mark of the Wild.",
+            { name = "MotW", section = "Support", icon = 1126,
+              desc = "Mouseover buff.",
               body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {1126}" },
-            { name = "Thorns", icon = 467,
-              desc = "Casts Thorns on the friend under your mouse, else your target, else yourself.",
+            { name = "Thorns", section = "Support", icon = 467,
+              desc = "Mouseover buff.",
               body = "#showtooltip\n/cast [@mouseover,help,nodead][help,nodead][@player] {467}" },
             -- Combat res on a dead mouseover / target friend
-            { name = "Rebirth", icon = 20484,
-              desc = "Combat resurrection for the dead friend under your mouse or your dead target.",
-              body = "#showtooltip\n/cast [@mouseover,help,dead][help,dead] {20484}" },
+            { name = "Rebirth", section = "Healing", icon = 20484,
+              desc = "Mouseover combat resurrection.",
+              body = "#showtooltip {20484}\n/cast [@mouseover,help,dead][help,dead] {20484}" },
             -- Out-of-combat res (new in Forever; skipped if the spell ID differs)
-            { name = "Revive", icon = "Revive", iconFallback = 132132,
-              desc = "Resurrects the dead friend under your mouse or your dead target (out of combat).",
-              body = "#showtooltip\n/cast [@mouseover,help,dead][help,dead] {Revive}" },
+            { name = "Revive", section = "Healing", icon = "Revive", iconFallback = 132132,
+              desc = "Mouseover resurrection, out of combat.",
+              body = "#showtooltip {Revive}\n/cast [@mouseover,help,dead][help,dead] {Revive}" },
             -- Enemy under the mouse, else your target
-            { name = "Roots", icon = 339,
-              desc = "Entangling Roots on the enemy under your mouse, else your target.",
+            { name = "Roots", section = "Support", icon = 339,
+              desc = "Mouseover root.",
               body = "#showtooltip\n/cast [@mouseover,harm,nodead][] {339}" },
 
-            -- Forms ("!" = never toggles you out of the form you are in)
-            { name = "Cat", icon = 768,
-              desc = "Puts you in Cat Form, or switches you into it from another form. Never takes you out of it.",
-              body = "#showtooltip\n/cast !{768}" },
-            { name = "Bear", icon = 5487,
-              desc = "Puts you in Bear Form (Dire Bear once you know it), or switches you into it. Never takes you out of it.",
-              body = "#showtooltip\n/cast !{9634|5487}" },
+            -- Forms: "[noform:N] Form" casts only when you are not in that form already (the "!" did
+            -- not stop Forever from casting it again, which cost mana and redrew the bars)
+            { name = "Cat", section = "Forms", icon = 768,
+              desc = "Shifts into Cat Form; pressed again in the form it does nothing.",
+              body = "#showtooltip\n/cast [noform:{form:768}] {768}" },
+            { name = "Bear", section = "Forms", icon = 5487,
+              desc = "Dire Bear once you know it. Pressed again in the form it does nothing.",
+              body = "#showtooltip\n/cast [noform:{form:9634|5487}] {9634|5487}" },
             -- From any form (or none): into Cat Form, then the spell.
             -- Already a cat: one press. From another form: the 1st press shifts,
-            -- the 2nd casts (the game applies the form change only after the press).
-            -- Prowl never toggles you out of stealth.
-            { name = "Prowl", icon = 5215,
-              desc = "Switches you into Cat Form from any form, then Prowls. Never takes you out of stealth.",
-              body = "#showtooltip {5215}\n/cast !{768}\n/cast [nostealth] {5215}" },
-            { name = "Dash", icon = 1850,
-              desc = "Switches you into Cat Form from any form, then Dashes.",
-              body = "#showtooltip {1850}\n/cast !{768}\n/cast {1850}" },
-            { name = "Moonkin", icon = 24858,
-              desc = "Puts you in Moonkin Form, or switches you into it. Never takes you out of it.",
-              body = "#showtooltip\n/cast !{24858}" },
+            -- the 2nd casts (Forever: Cat Form is on the global cooldown and a macro
+            -- stops after its first global-cooldown spell; no macro or addon can wait).
+            -- Prowl never toggles you out of stealth. hold = the card tells you about
+            -- the "Hold to keep casting" setting (hold the key: shift, then cast).
+            -- (Prowl Off, just above it: Prowl stays on when you press it again, this takes it off)
+            { name = "Prowl Off", section = "Stealth and openers", texture = { spell = 1856 },
+              desc = "Takes Prowl off.\nPut it in the Form Builder to leave stealth from any form.",
+              body = "/cancelaura {5215}" },
+            { name = "Prowl", section = "Stealth and openers", icon = 5215, hold = true,
+              desc = "From another form it takes two presses (the shift is on the global cooldown).",
+              body = "#showtooltip {5215}\n/cast [noform:{form:768}] {768}\n/cast [nostealth] {5215}" },
+            { name = "Dash", section = "Stealth and openers", icon = 1850, hold = true,
+              desc = "From another form it takes two presses (the shift is on the global cooldown).",
+              body = "#showtooltip {1850}\n/cast [noform:{form:768}] {768}\n/cast {1850}" },
+            { name = "Moonkin", section = "Forms", icon = 24858,
+              desc = "Pressed again in the form it does nothing.",
+              body = "#showtooltip\n/cast [noform:{form:24858}] {24858}" },
             -- Smart travel: water -> Aquatic, outdoors -> Travel, indoors -> Cat.
-            -- Never toggles you out either.
-            { name = "Travel", icon = 783,
-              desc = "Water: Aquatic Form. Outside: Travel Form. Indoors: Cat Form. Never takes you out of a form.",
-              body = "#showtooltip\n/cast [swimming] !{1066}; [outdoors] !{783}; !{768}" },
+            -- Never toggles you out, and does nothing when you are already in the right form (an empty
+            -- "[form:N] ;" clause: pressing it again in Travel does not cast Travel again).
+            { name = "Travel", section = "Forms", icon = 783,
+              desc = "One button for water, outdoors and indoors. Never shifts you out.",
+              body = "#showtooltip [swimming] {1066}; [outdoors] {783}; {768}\n/cast [swimming,form:{form:1066}] ; [swimming] {1066}; [outdoors,form:{form:783}] ; [outdoors] {783}; [form:{form:768}] ; {768}" },
             -- Drops any form and dismounts (its own blue leaf icon, not a spell's)
-            { name = "Formless", was = { "Caster" }, texture = { spell = 740 },
-              desc = "Takes you out of any form and off your mount, back to plain druid.",
+            { name = "Formless", section = "Forms", texture = { race = true, fallback = { spell = 740 } },   -- your own race icon
+              desc = "Back to plain druid.",
               body = "/dismount\n/cancelform" },
 
             -- Cat openers: the stronger stealth version while prowling, the normal one otherwise
-            -- Behind the target: Ravage in stealth, else Shred
-            { name = "Behind", icon = 5221,
-              desc = "Cat opener from behind: Ravage while stealthed, Shred otherwise.",
-              body = "#showtooltip\n/cast [stealth] {6785}; {5221}" },
-            -- In front of the target: Pounce in stealth, else Claw
-            { name = "Front", icon = 1082,
-              desc = "Cat opener from the front: Pounce while stealthed, Claw otherwise.",
-              body = "#showtooltip\n/cast [stealth] {9005}; {1082}" },
+            -- Shred, and Ravage in stealth (both need you behind the target)
+            { name = "Shred (Ravage)", section = "Stealth and openers", icon = 6785, icon2 = 5221, iconFallback = 5221,
+              desc = "Shred, and Ravage from stealth: both need you behind the target.",
+              body = "#showtooltip [stealth] {6785}; {5221}\n/cast [stealth] {6785}; {5221}" },
+            -- Rake, and Pounce in stealth (from any side; the usual pair)
+            { name = "Rake (Pounce)", section = "Stealth and openers", icon = 9005, icon2 = 1822,
+              desc = "Rake, and Pounce from stealth: from any side.",
+              body = "#showtooltip [stealth] {9005}; {1822}\n/cast [stealth] {9005}; {1822}" },
         },
     },
 
@@ -136,9 +147,9 @@ ns.groups = {
         perChar = false,
         macros = {
             -- Everything for gathering in one button; press again to go back to how you were.
-            -- What it includes: Settings > AddOns > Macro Buddy.
+            -- What it does: the value at the end of each line of its card (toggle / on / off).
             { name = "Gather", icon = 2383,
-              desc = "Ultimate gathering: Find Herbs on, grass hidden, auto loot on, loot with a key press. Press again and everything is back the way it was.",
+              desc = "Ultimate gathering. Click // on a line to leave it out. Each line also has a value: toggle follows Gather, on / off force it. Press again to switch it all off.",
               body = "#showtooltip {2383}\n/mab gather" },
             { name = "Find Herbs", icon = 2383,
               desc = "Turns the Find Herbs minimap tracking on or off.",
@@ -147,97 +158,195 @@ ns.groups = {
             { name = "Grass", icon = 2383,
               desc = "Hides grass and small ground clutter so herbs stand out. Press again to get your own settings back.",
               body = "#showtooltip {2383}\n/mab grass" },
-            { name = "Auto Loot", cat = "gather", texture = "Interface\\Icons\\INV_Misc_Bag_08",
+            { name = "Auto Loot", cat = "gather", texture = { item = 4496 },
               desc = "Switches auto loot on or off.",
               body = "/mab autoloot" },
-            { name = "Key Loot", cat = "gather", texture = "Interface\\Icons\\INV_Misc_Key_03",
+            { name = "Key Loot", cat = "gather", texture = { item = 15869 },
               desc = "Loot and gather with your Interact key: stand next to a node and press the key. Switches it on or off.",
               body = "/mab keyloot" },
         },
     },
 
     ---------------------------------------------------------------------------
-    -- Useful for every class: handy commands, raid markers and emotes
+    -- Useful for every class: handy commands
     general = {
         label = "General",
         perChar = false,
         macros = {
-            { name = "Macro Buddy", cat = "command",
-              texture = "Interface\\AddOns\\MacroBuddy\\icon.tga",
-              desc = "Opens this window, so you can put it on your action bar.",
-              body = "/mab" },
-            { name = "Hearth", item = 6948,
-              desc = "Uses your Hearthstone.",
-              body = "#showtooltip\n/use item:6948" },
-            { name = "Dismount", cat = "command", texture = "Interface\\Icons\\Ability_Mount_RidingHorse",
-              desc = "Gets you off your mount.",
+            { name = "Dismount", section = "Movement and party", cat = "command", texture = { item = 2411 },
+              desc = "Off the mount.",
               body = "/dismount" },
-            { name = "Sit", cat = "command",
+            { name = "Sit", section = "Target and window", cat = "command",
               desc = "Sits down.",
               body = "/sit" },
-            { name = "Mark Skull", cat = "marker", texture = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8",
-              desc = "Marks the enemy under your mouse (else your target) with the skull.",
-              body = "/tm [@mouseover,harm,nodead][] 8" },
-            { name = "Mark Cross", cat = "marker", texture = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7",
-              desc = "Marks the enemy under your mouse (else your target) with the cross.",
-              body = "/tm [@mouseover,harm,nodead][] 7" },
-            { name = "Clear Marks", cat = "marker", texture = "Interface\\Buttons\\UI-GroupLoot-Pass-Up",
-              desc = "Removes the mark from the unit under your mouse, else from your target.",
-              body = "/tm [@mouseover,exists][] 0" },
-            { name = "Clear Target", cat = "command", texture = "Interface\\Buttons\\UI-GroupLoot-Pass-Up",
-              desc = "Drops your current target.",
+            { name = "Clear Target", section = "Target and window", cat = "command", texture = 130775,
+              desc = "No target.",
               body = "/cleartarget" },
-            { name = "Follow", cat = "command",
+            { name = "Follow", section = "Movement and party", cat = "command",
               desc = "Follows your target.",
               body = "/follow" },
-            { name = "Assist", cat = "command",
-              desc = "Targets what your target is attacking.",
+            { name = "Assist", section = "Movement and party", cat = "command",
+              desc = "Attack what your friend attacks.",
               body = "/assist" },
-            { name = "Inspect", cat = "command",
+            { name = "Inspect", section = "Target and window", cat = "command",
               desc = "Inspects your target.",
               body = "/inspect" },
-            { name = "Trade", cat = "command", texture = "Interface\\Icons\\INV_Misc_Coin_01",
+            { name = "Trade", section = "Target and window", cat = "command", texture = 133784,
               desc = "Opens a trade with your target.",
               body = "/trade" },
-            { name = "Ready Check", cat = "command", texture = "Interface\\RaidFrame\\ReadyCheck-Ready",
-              desc = "Starts a ready check (group leader or assistant).",
+            { name = "Ready Check", section = "Movement and party", cat = "command",
+              desc = "Group leader or assistant only.",
               body = "/readycheck" },
-            { name = "Reload", cat = "command",
-              desc = "Reloads the UI.",
+            { name = "Reload", section = "Target and window", cat = "command", texture = 134063,
+              desc = "After changing addons.",
               body = "/reload" },
-            { name = "Thanks", cat = "emote", texture = "Interface\\Icons\\INV_Misc_Gift_01",
-              desc = "Thanks your target.",
-              body = "/thank" },
-            { name = "Hello", cat = "emote",
-              desc = "Greets your target.",
-              body = "/hello" },
-            { name = "Bye", cat = "emote", texture = "Interface\\Icons\\INV_Misc_Map_01",
-              desc = "Says goodbye to your target.",
-              body = "/bye" },
-            { name = "Welcome", cat = "emote",
-              desc = "Welcomes your target.",
-              body = "/welcome" },
-            { name = "Congrats", cat = "emote",
-              desc = "Congratulates your target.",
-              body = "/congratulate" },
-            { name = "Sorry", cat = "emote", texture = "Interface\\Icons\\INV_Misc_Bandage_01",
-              desc = "Says sorry to your target.",
-              body = "/sorry" },
-            { name = "Cheer", cat = "emote",
-              desc = "Cheers.",
-              body = "/cheer" },
-            { name = "Dance", cat = "emote",
-              desc = "Dances.",
-              body = "/dance" },
-            { name = "Wave", cat = "emote",
-              desc = "Waves at your target.",
-              body = "/wave" },
-            { name = "Bow", cat = "emote",
-              desc = "Bows to your target.",
-              body = "/bow" },
-            { name = "Laugh", cat = "emote",
-              desc = "Laughs.",
-              body = "/laugh" },
+        },
+    },
+
+    ---------------------------------------------------------------------------
+    -- Raid markers for every class: the unit under your mouse, else your target,
+    -- else yourself (e.g. a tank marker on you). Pressing again takes it off.
+    markers = {
+        label = "Markers",
+        perChar = false,
+        -- Named like the game names the marker; the card's description lists what it is
+        -- usually used for (raid / dungeon conventions; guilds differ).
+        macros = {
+            { name = "Skull", section = "Marks", cat = "marker", texture = 137008,
+              desc = "• Kill this first.\n• Main pull target.",
+              body = "/tm [@mouseover,exists][@target,exists][@player] 8" },
+            { name = "Cross", section = "Marks", cat = "marker", texture = 137007,
+              desc = "• Kill this second.\n• Second target.",
+              body = "/tm [@mouseover,exists][@target,exists][@player] 7" },
+            { name = "Square", section = "Marks", cat = "marker", texture = 137006,
+              desc = "• Hunter trap target.\n• Group meet-up spot.",
+              body = "/tm [@mouseover,exists][@target,exists][@player] 6" },
+            { name = "Moon", section = "Marks", cat = "marker", texture = 137005,
+              desc = "• Polymorph target.\n• Crowd control.",
+              body = "/tm [@mouseover,exists][@target,exists][@player] 5" },
+            { name = "Triangle", section = "Marks", cat = "marker", texture = 137004,
+              desc = "• Crowd control target.\n• Shackle, banish, sap.",
+              body = "/tm [@mouseover,exists][@target,exists][@player] 4" },
+            { name = "Diamond", section = "Marks", cat = "marker", texture = 137003,
+              desc = "• Marks a healer.\n• Third crowd control.",
+              body = "/tm [@mouseover,exists][@target,exists][@player] 3" },
+            { name = "Circle", section = "Marks", cat = "marker", texture = 137002,
+              desc = "• Marks the off tank.\n• Second kill target.",
+              body = "/tm [@mouseover,exists][@target,exists][@player] 2" },
+            { name = "Star", section = "Marks", cat = "marker", texture = 137001,
+              desc = "• Marks the main tank.\n• Put it on yourself.",
+              body = "/tm [@mouseover,exists][@target,exists][@player] 1" },
+            { name = "Clear Marks", section = "Cleanup", cat = "marker", texture = 255352,
+              desc = "Takes the marker off.",
+              body = "/tm [@mouseover,exists][@target,exists][@player] 0" },
+        },
+    },
+
+    ---------------------------------------------------------------------------
+    -- Emotes for every class
+    emotes = {
+        label = "Emotes",
+        perChar = false,
+        macros = {
+            { name = "Thanks", section = "Greetings", cat = "emote",
+              desc = "Thanks the unit under your mouse, else your target, else everyone nearby.",
+              body = "/target [@mouseover,exists]\n/thank\n/targetlasttarget [@mouseover,exists]" },
+            { name = "Hello", section = "Greetings", cat = "emote",
+              desc = "Greets the unit under your mouse, else your target, else everyone nearby.",
+              body = "/target [@mouseover,exists]\n/hello\n/targetlasttarget [@mouseover,exists]" },
+            { name = "Bye", section = "Greetings", cat = "emote",
+              desc = "Says goodbye to the unit under your mouse, else your target, else everyone nearby.",
+              body = "/target [@mouseover,exists]\n/bye\n/targetlasttarget [@mouseover,exists]" },
+            { name = "Welcome", section = "Greetings", cat = "emote",
+              desc = "Welcomes the unit under your mouse, else your target, else everyone nearby.",
+              body = "/target [@mouseover,exists]\n/welcome\n/targetlasttarget [@mouseover,exists]" },
+            { name = "Congrats", section = "Greetings", cat = "emote",
+              desc = "Congratulates the unit under your mouse, else your target, else everyone nearby.",
+              body = "/target [@mouseover,exists]\n/congratulate\n/targetlasttarget [@mouseover,exists]" },
+            { name = "Sorry", section = "Greetings", cat = "emote", texture = { item = 1251 },
+              desc = "Says sorry to the unit under your mouse, else your target, else everyone nearby.",
+              body = "/target [@mouseover,exists]\n/sorry\n/targetlasttarget [@mouseover,exists]" },
+            { name = "Cheer", section = "Fun", cat = "emote",
+              desc = "Cheers at the unit under your mouse, else your target, else everyone nearby.",
+              body = "/target [@mouseover,exists]\n/cheer\n/targetlasttarget [@mouseover,exists]" },
+            { name = "Dance", section = "Fun", cat = "emote",
+              desc = "Dances for the unit under your mouse, else your target, else everyone nearby.",
+              body = "/target [@mouseover,exists]\n/dance\n/targetlasttarget [@mouseover,exists]" },
+            { name = "Wave", section = "Fun", cat = "emote",
+              desc = "Waves at the unit under your mouse, else your target, else everyone nearby.",
+              body = "/target [@mouseover,exists]\n/wave\n/targetlasttarget [@mouseover,exists]" },
+            { name = "Bow", section = "Fun", cat = "emote",
+              desc = "Bows to the unit under your mouse, else your target, else everyone nearby.",
+              body = "/target [@mouseover,exists]\n/bow\n/targetlasttarget [@mouseover,exists]" },
+            { name = "Laugh", section = "Fun", cat = "emote",
+              desc = "Laughs at the unit under your mouse, else your target, else everyone nearby.",
+              body = "/target [@mouseover,exists]\n/laugh\n/targetlasttarget [@mouseover,exists]" },
+        },
+    },
+
+    ---------------------------------------------------------------------------
+    -- Food, drink and potions: always the best one in your bags. `best` = what to
+    -- pick; Macro Buddy rewrites the macro when your bags change (Consumables.lua)
+    consumables = {
+        label = "Consumables",
+        perChar = false,
+        macros = {
+            { name = "Eat", best = "food",
+              desc = "Uses the food in your bags that heals the most.",
+              body = "#showtooltip\n/use {best:food}" },
+            { name = "Drink", best = "drink",
+              desc = "Uses the drink in your bags that restores the most mana.",
+              body = "#showtooltip\n/use {best:drink}" },
+            { name = "Health Potion", best = "health",
+              desc = "Uses the strongest health potion in your bags.",
+              body = "#showtooltip\n/use {best:health}" },
+            { name = "Mana Potion", best = "mana",
+              desc = "Uses the strongest mana potion in your bags.",
+              body = "#showtooltip\n/use {best:mana}" },
+            { name = "First Aid", best = "bandage",
+              desc = "Bandages yourself with the best bandage in your bags.",
+              body = "#showtooltip\n/use [@player] {best:bandage}" },
+        },
+    },
+
+    ---------------------------------------------------------------------------
+    -- Chat lines you type often
+    chat = {
+        label = "Chat",
+        perChar = false,
+        macros = {
+            -- /mab group: raid chat in a raid, party chat in a party (/p in a raid
+            -- only reaches your sub-group)
+            { name = "Kid Woke Up", section = "Messages", cat = "chat", texture = { spell = 2637 },
+              desc = "Be right back: tell the group and go AFK.",
+              body = "/mab group Sorry, my kid woke up, brb!\n/afk" },
+            { name = "Drinking", section = "Status", cat = "chat", texture = { item = 159 },
+              desc = "Tell the group you are drinking.",
+              body = "/mab group Drinking, one moment!" },
+            { name = "Eating", section = "Status", cat = "chat", texture = { item = 117 },
+              desc = "Tell the group you are eating.",
+              body = "/mab group Eating, one moment!" },
+            { name = "Need Mana", section = "Status", cat = "chat", texture = { item = 2455 },
+              desc = "Ask the group for a mana break.",
+              body = "/mab group I'm low on mana, can we take a drink break?" },
+            { name = "Need Health", section = "Status", cat = "chat", texture = { item = 118 },
+              desc = "Ask the group for a break to heal.",
+              body = "/mab group I'm low on health, can we take a break to heal?" },
+            { name = "Ready", section = "Status", cat = "chat", texture = 132482,
+              desc = "Tell the group you are ready.",
+              body = "/mab group Ready when you are!" },
+            { name = "Wait for Me", section = "Status", cat = "chat", texture = 134376,
+              desc = "Ask the group to wait for you.",
+              body = "/mab group Please wait for me, I'm coming!" },
+            { name = "AFK", section = "Status", cat = "chat", texture = 136090,
+              desc = "Tell the group and go AFK. Press again to be back.",
+              body = "/mab group AFK for a minute, back soon!\n/afk" },
+            { name = "Thanks Group", section = "Messages", cat = "chat", texture = 135942,
+              desc = "Thank the group when you leave.",
+              body = "/mab group Thanks for the group, see you around!" },
+            { name = "My Mob", section = "Messages", cat = "chat", texture = { item = 25 },
+              desc = "When someone tries to take the mob you need.",
+              body = "/wait\n/s Noo please!! I'm only fighting this mob, so I can loot that." },
         },
     },
 

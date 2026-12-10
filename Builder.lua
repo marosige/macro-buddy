@@ -1,21 +1,21 @@
 --[[
-Form Builder (druids, the "Form Builder" tab of the main window; /mab builder opens it): build one macro at a time. The editor lists
-your forms with one slot next to each; drag a spell from the spellbook into a
-slot. The macro casts the spell of the form you are in, so one button on any
-bar does something different in Bear, Cat, Travel ... It is rewritten by
-itself when you edit it, learn a form or change spec (after combat if needed).
+Form Builder (druids; "Form Builder" in the main window, /mab builder opens it):
+build one macro at a time. The page lists your forms, each with a slot next to its icon;
+drag a spell from the spellbook (or an item from your bags) into a slot. The macro casts the spell of the
+form you are in, so one button on any bar does something different in Bear,
+Cat, Travel ... It is rewritten by itself when you edit it, learn a form or
+change spec (after combat if needed).
 ]]
 
 local ADDON, ns = ...
 
-local MAX_BODY, MAX_MACROS = 255, 30
-local CELL, GAP, LABEL_W = 36, 4, 70
+local MAX_BODY, MAX_MACROS = 255, 8
 
 -- form rows. ids: the form spells (Forever / retail IDs), used to find the form index
 -- at the time the macros are written (indexes depend on which forms you know).
 local FORMS = {
     { key = "none",    name = "No form",   cond = "noform" },
-    { key = "bear",    name = "Bear",      ids = { 5487, 9634 } },
+    { key = "bear",    name = "Bear",      ids = { 9634, 5487 } },   -- Dire Bear Form when you have it, else Bear Form
     { key = "aquatic", name = "Aquatic",   ids = { 1066 } },
     { key = "cat",     name = "Cat",       ids = { 768 } },
     { key = "travel",  name = "Travel",    ids = { 783 } },
@@ -25,60 +25,153 @@ local FORM_SPELLS = {}   -- every form spell: cast with "!" so pressing it never
 for _, f in ipairs(FORMS) do for _, id in ipairs(f.ids or {}) do FORM_SPELLS[id] = true end end
 
 
-local frame, cells, labels, listButtons = nil, {}, {}, {}
+local frame, cells = nil, {}
 local selected = 1
 local pending = false
-local LIST_ROWS = 8
 
 local function DB()
     MacroBuddyCharDB = MacroBuddyCharDB or {}
     local b = MacroBuddyCharDB.builder
-    if not b or not b.macros then
-        local old = b      -- 0.0.20 slot table: its "Form N" macros are cleaned up
+    if not b then
         b = { macros = {}, written = {} }
-        if old and old.cells then for i = 1, 24 do b.written["Form " .. i] = true end end
         MacroBuddyCharDB.builder = b
     end
     return b
 end
 
+-- a slot holds a spell (a number) or an item ("item:ID")
+local function ItemOf(e) return type(e) == "string" and tonumber(e:match("^item:(%d+)$")) end
+
+-- a slot can also hold one of your macros ("macro:Name"): its lines are added with the form condition
+local function MacroOf(e) return type(e) == "string" and e:match("^macro:(.+)$") end
+
 local function Texture(id)
+    local mac = MacroOf(id)
+    if mac then
+        local _, icon = ns.MacroText(mac)
+        return (icon and icon ~= 134400) and icon or 132089   -- a scroll when it has no picture of its own
+    end
+    local item = ItemOf(id)
+    if item then
+        return (C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(item))
+            or (GetItemIcon and GetItemIcon(item))
+    end
     local tex
     if C_Spell and C_Spell.GetSpellTexture then tex = C_Spell.GetSpellTexture(id) end
     if not tex and GetSpellTexture then tex = GetSpellTexture(id) end
     return tex
 end
 
--- the forms this character has, with their current "[form:N]" condition
+local NO_FORM_ICON_SPELL = 5185   -- Healing Touch: the No form icon when the race picture is missing
+
+-- every form, in the order of FORMS: the ones you know have their "[form:N]" condition,
+-- the others are listed too (learned = false): fill them in now, they work once you learn the form
 local function ActiveForms()
-    local list = { { key = "none", name = "No form", cond = "noform" } }
+    local byKey = {}
     local num = GetNumShapeshiftForms and GetNumShapeshiftForms() or 0
     for i = 1, num do
         local _, _, _, spellID = GetShapeshiftFormInfo(i)
         for _, f in ipairs(FORMS) do
             for _, id in ipairs(f.ids or {}) do
-                if id == spellID then list[#list + 1] = { key = f.key, name = f.name, cond = "form:" .. i } end
+                if id == spellID then byKey[f.key] = { cond = "form:" .. i, icon = Texture(id) } end
             end
+        end
+    end
+    local list = {}
+    for _, f in ipairs(FORMS) do
+        if f.key == "none" then
+            list[#list + 1] = { key = "none", name = "No form", cond = "noform", learned = true, icon = (ns.RaceIcon and ns.RaceIcon()) or Texture(NO_FORM_ICON_SPELL) }
+        else
+            local k = byKey[f.key]
+            local icon = k and k.icon
+            if not icon then   -- the best form spell of this kind that you know, else the last one
+                for _, id in ipairs(f.ids) do
+                    if ns.Known(id) then icon = Texture(id); break end
+                end
+                icon = icon or Texture(f.ids[#f.ids])
+            end
+            list[#list + 1] = { key = f.key, name = f.name, cond = k and k.cond, learned = k ~= nil, icon = icon }
         end
     end
     return list
 end
 
-local function MacroBody(m, forms)
-    local parts = {}
+local function EntryName(e)
+    if MacroOf(e) then return MacroOf(e) end
+    local item = ItemOf(e)
+    if item then
+        return (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(item))
+            or (GetItemInfo and (GetItemInfo(item))) or ("item " .. item)
+    end
+    return ns.SpellName(e)
+end
+
+-- the commands that take [conditions] (the game's own, and /mab): only these can
+-- depend on the form; a chat line or an emote would say the condition out loud
+local CONDITIONAL = {}
+for _, c in ipairs({ "cast", "use", "castrandom", "userandom", "castsequence", "stopmacro", "target", "targetenemy",
+                     "targetfriend", "focus", "clearfocus", "cleartarget", "assist", "startattack", "stopattack",
+                     "stopcasting", "cancelaura", "cancelform", "dismount", "equip", "equipslot", "petattack",
+                     "petfollow", "petstay", "petpassive", "petdefensive", "click", "tm", "worldmarker",
+                     "clearworldmarker", "mab", "macrobuddy" }) do
+    CONDITIONAL["/" .. c] = true
+end
+
+-- "/cast [@mouseover,help][] Rejuvenation; Regrowth" + "form:1" ->
+-- "/cast [form:1,@mouseover,help][form:1] Rejuvenation; [form:1] Regrowth"
+local function WithCondition(args, cond)
+    local out = {}
+    for clause in (args .. ";"):gmatch("([^;]*);") do
+        local conds, rest = {}, (clause:gsub("^%s+", ""))
+        while true do
+            local group, after = rest:match("^%[([^%]]*)%]%s*(.*)$")
+            if not group then break end
+            conds[#conds + 1] = group
+            rest = after
+        end
+        if #conds == 0 then conds[1] = "" end
+        local merged = {}
+        for _, g in ipairs(conds) do
+            merged[#merged + 1] = "[" .. cond .. (strtrim(g) ~= "" and ("," .. strtrim(g)) or "") .. "]"
+        end
+        out[#out + 1] = strtrim(table.concat(merged) .. " " .. rest)
+    end
+    return table.concat(out, "; ")
+end
+
+-- tok = a template (spell IDs as {id}) for the preview, else the real macro text.
+-- Returns the body, and true when lines of a macro slot were left out (they can't
+-- depend on the form).
+local function MacroBody(m, forms, tok)
+    local parts, extra, left = {}, {}, false
     for _, f in ipairs(forms) do
-        local id = m.spells[f.key]
-        local name = id and ns.SpellName(id)
-        if name then
-            parts[#parts + 1] = string.format("[%s] %s%s", f.cond, FORM_SPELLS[id] and "!" or "", name)
+        local id = f.cond and m.spells[f.key]
+        if MacroOf(id) then
+            local text = ns.MacroText(MacroOf(id))
+            for line in ((text or "") .. "\n"):gmatch("([^\n]*)\n") do
+                local cmd, args = line:match("^(/%S+)%s*(.*)$")
+                if cmd and CONDITIONAL[cmd:lower()] then
+                    extra[#extra + 1] = cmd .. " " .. WithCondition(args, f.cond)
+                elseif cmd then
+                    left = true
+                end
+            end
+        elseif ItemOf(id) then
+            parts[#parts + 1] = string.format("[%s] %s", f.cond, id)
+        elseif id and ns.SpellName(id) then
+            parts[#parts + 1] = string.format("[%s] %s%s", f.cond, FORM_SPELLS[id] and "!" or "",
+                tok and ("{" .. id .. "}") or ns.SpellName(id))
         end
     end
-    if #parts == 0 then return nil end
-    return "#showtooltip\n/cast " .. table.concat(parts, "; ")
+    if #parts == 0 and #extra == 0 then return nil, left end
+    local body = "#showtooltip"
+    if #parts > 0 then body = body .. "\n/cast " .. table.concat(parts, "; ") end
+    if #extra > 0 then body = body .. "\n" .. table.concat(extra, "\n") end
+    return body, left
 end
 
 -- write / update / remove the macros
-local function Apply(quiet)
+local function Apply(quiet, create)
     if InCombatLockdown() then pending = true; return end
     pending = false
     local b = DB()
@@ -86,12 +179,21 @@ local function Apply(quiet)
     local owned = ns.OwnedTable(true)
     local now, made = {}, 0
     for _, m in ipairs(b.macros) do
+        -- renamed in the name box: rename the macro itself, so it stays on the bars
+        if m.wrote and m.name ~= "" and m.wrote ~= m.name and ns.RenameOwned(m.wrote, m.name, true) then
+            b.written[m.wrote] = nil
+            m.wrote = m.name
+        end
         local body = m.name ~= "" and MacroBody(m, forms)
-        if body then
+        local stuck = m.wrote and m.wrote ~= m.name and owned[m.wrote] and ns.FindMacro(m.wrote)
+        if stuck then
+            now[m.wrote] = true   -- the name box is empty, or the new name is one of your macros: keep the old one
+        elseif body then
             if #body > MAX_BODY then
                 ns.Print(m.name .. " is too long for a macro, remove a spell.")
+                if owned[m.name] then now[m.name] = true end   -- the macro you have stays as it was
             else
-                local result, err = ns.Upsert(m.name, body, true)
+                local result, err = ns.Upsert(m.name, body, true, nil, nil, m.name == create)
                 if result then now[m.name] = true; made = made + 1
                 else ns.Print("skipped " .. m.name .. " (" .. err .. ")") end
             end
@@ -105,6 +207,10 @@ local function Apply(quiet)
         end
     end
     b.written = now
+    for _, m in ipairs(b.macros) do
+        if owned[m.name] and ns.FindMacro(m.name) then m.wrote = m.name
+        elseif not (m.wrote and now[m.wrote]) then m.wrote = nil end
+    end
     if ns.OnChanged then ns.OnChanged() end
     if not quiet then ns.Print(made .. " form macros up to date.") end
 end
@@ -118,15 +224,32 @@ local function Later()
 end
 
 ---------------------------------------------------------------------------
--- Window
+-- Page of the main window (UI.lua puts it where the cards are; your form
+-- macros are listed under "Form Builder" on the left): one tall card with the
+-- name on the ribbon, a slot per form, the macro text and Delete.
 ---------------------------------------------------------------------------
 
+local QUESTION = 134400
+local SLOT_H, SLOT_GAP_X, SLOT_GAP_Y = 36, 10, 4
+local SLOTS_TOP = -96
+local PREVIEW_TOP = SLOTS_TOP - 3 * (SLOT_H + SLOT_GAP_Y) - 2
+
+-- what the cursor carries: a spell ID, or "item:ID"
 local function SpellFromCursor()
     local kind, a, _, d = GetCursorInfo()
     if kind == "spell" then
         local id = d or a
         if type(id) == "number" then return id end
+    elseif kind == "item" and type(a) == "number" then
+        return "item:" .. a
+    elseif kind == "macro" and type(a) == "number" then
+        local name = GetMacroInfo(a)
+        if name then return "macro:" .. name end
     end
+end
+
+local function Changed()
+    if ns.OnChanged then ns.OnChanged() end
 end
 
 local function Refresh()
@@ -134,61 +257,129 @@ local function Refresh()
     local b = DB()
     if selected > #b.macros then selected = #b.macros end
     if selected < 1 then selected = 1 end
-    for i = 1, LIST_ROWS do
-        local m, btn = b.macros[i], listButtons[i]
-        btn:SetShown(m ~= nil)
-        if m then
-            btn:SetText(m.name ~= "" and m.name or "(unnamed)")
-            btn:SetEnabled(i ~= selected)
-        end
-    end
-    frame.new:SetEnabled(#b.macros < math.min(MAX_MACROS, LIST_ROWS))
     local m = b.macros[selected]
-    frame.editor:SetShown(m ~= nil)
+    frame.card:SetShown(m ~= nil)
     frame.empty:SetShown(m == nil)
     if not m then return end
-    if frame.name:GetText() ~= m.name then frame.name:SetText(m.name) end
+    if strtrim(frame.name:GetText() or "") ~= m.name then frame.name:SetText(m.name) end
     local forms = ActiveForms()
+    local icon
     for r = 1, #FORMS do
-        local f = forms[r]
-        labels[r]:SetShown(f ~= nil)
-        cells[r].form = f and f.key
+        local f, cell = forms[r], cells[r]
+        cell.form = f and f.key
+        cell:SetShown(f ~= nil)
         if f then
-            labels[r]:SetText(f.name)
             local id = m.spells[f.key]
-            cells[r].icon:SetTexture(id and Texture(id) or nil)
-            cells[r].icon:SetShown(id ~= nil)
-            cells[r].spell:SetText(id and ns.SpellName(id) or "")
-            cells[r]:Show()
-        else
-            cells[r]:Hide()
-            cells[r].spell:SetText("")
+            local tex = id and Texture(id)
+            icon = icon or tex
+            cell.icon:SetTexture(tex or nil)
+            cell.icon:SetShown(tex ~= nil)
+            cell.plus:SetShown(tex == nil)
+            cell.formIcon:SetTexture(f.icon or QUESTION)
+            cell.formName:SetText(f.name .. (f.learned and "" or "  |cffff7070not learned yet|r"))
+            if id then
+                local unknownSpell = type(id) == "number" and not ns.Known(id)
+                cell.spell:SetText((EntryName(id) or "?") .. (unknownSpell and "  |cffff7070(not learned yet)|r" or ""))
+                ns.Color(cell.spell, ns.WHITE)
+            else
+                cell.spell:SetText("Drop a spell, item or macro")
+                ns.Color(cell.spell, ns.GRAY)
+            end
         end
     end
+    frame.card.icon:SetTexture(icon or QUESTION)
+    local body, left = MacroBody(m, forms)
+    local later = false
+    for _, f in ipairs(forms) do if not f.learned and m.spells[f.key] then later = true end end
+    -- the whole macro, full width under the slots, with its flow rows
+    local used = frame.preview:Set(body, body and MacroBody(m, forms, true))
+    frame.card:SetHeight(-PREVIEW_TOP + used + 50)
+    local owned = ns.OwnedTable(true)
+    local note = ""
+    if m.name ~= "" and ns.FindMacro(m.name) and not owned[m.name] then
+        note = "You already have a macro named " .. m.name .. ": pick another name."
+    elseif body == nil then
+        note = "Empty: drag a spell into a slot."
+    elseif left then
+        note = "Chat and emote lines of a macro slot are left out: they can't depend on the form."
+    elseif later then
+        note = "A form you haven't learned yet is left out for now: it is added by itself once you learn it."
+    end
+    frame.body:SetText(note)
 end
 
 local function SetCell(r, id)
     local m = DB().macros[selected]
     if not m or not cells[r].form then return end
+    if id and MacroOf(id) == m.name then return end   -- the macro itself: it would grow with every update
     m.spells[cells[r].form] = id
     Refresh()
     Apply(true)
 end
 
 local function CreateCell(r)
-    local cell = CreateFrame("Button", nil, frame.editor)
-    cell:SetSize(CELL, CELL)
-    cell:SetPoint("TOPLEFT", frame.editor, "TOPLEFT", LABEL_W, -(44 + (r - 1) * (CELL + GAP)))
+    local card = frame.card
+    local holder = CreateFrame("Frame", nil, card)
+    holder:SetHeight(SLOT_H)
+    local col, row = (r - 1) % 2, math.floor((r - 1) / 2)
+    local y = SLOTS_TOP - row * (SLOT_H + SLOT_GAP_Y)
+    if col == 0 then
+        holder:SetPoint("TOPLEFT", card, "TOPLEFT", 20, y)
+        holder:SetPoint("RIGHT", card, "CENTER", -SLOT_GAP_X / 2, 0)
+    else
+        holder:SetPoint("TOPLEFT", card, "TOP", SLOT_GAP_X / 2, y)
+        holder:SetPoint("RIGHT", card, "RIGHT", -20, 0)
+    end
+    holder.bg = holder:CreateTexture(nil, "BACKGROUND")
+    holder.bg:SetAllPoints()
+    ns.Atlas(holder.bg, "Legacy-Challenge-Cards-Bar", false, 0, 0, 0, 0.35)
+
+    -- the form's icon, an arrow, and the slot next to it
+    holder.formIcon = holder:CreateTexture(nil, "ARTWORK")
+    holder.formIcon:SetSize(SLOT_H - 6, SLOT_H - 6)
+    holder.formIcon:SetPoint("LEFT", 4, 0)
+    local formFrame = holder:CreateTexture(nil, "OVERLAY")
+    formFrame:SetPoint("TOPLEFT", holder.formIcon, "TOPLEFT", -1, 1)
+    formFrame:SetPoint("BOTTOMRIGHT", holder.formIcon, "BOTTOMRIGHT", 1, -1)
+    if ns.HasAtlas("UI-HUD-ActionBar-IconFrame") then formFrame:SetAtlas("UI-HUD-ActionBar-IconFrame")
+    else formFrame:SetColorTexture(0, 0, 0, 0) end
+    local arrow = holder:CreateTexture(nil, "ARTWORK")
+    arrow:SetSize(14, 14)
+    arrow:SetPoint("LEFT", holder.formIcon, "RIGHT", 6, 0)
+    arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
+
+    local cell = CreateFrame("Button", nil, holder)
+    cell.formIcon = holder.formIcon
+    cell:SetSize(SLOT_H - 6, SLOT_H - 6)
+    cell:SetPoint("LEFT", arrow, "RIGHT", 6, 0)
     cell.bg = cell:CreateTexture(nil, "BACKGROUND")
     cell.bg:SetAllPoints()
-    cell.bg:SetColorTexture(0.08, 0.05, 0.02, 0.55)
+    cell.bg:SetColorTexture(0, 0, 0, 0.6)
     cell.icon = cell:CreateTexture(nil, "ARTWORK")
-    cell.icon:SetPoint("TOPLEFT", 2, -2)
-    cell.icon:SetPoint("BOTTOMRIGHT", -2, 2)
-    cell.spell = frame.editor:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    cell.spell:SetPoint("LEFT", cell, "RIGHT", 10, 0)
-    cell.spell:SetTextColor(0.15, 0.09, 0.03)
+    cell.icon:SetAllPoints()
+    -- an empty slot: a faint, friendly plus
+    cell.plus = cell:CreateTexture(nil, "ARTWORK")
+    cell.plus:SetSize(18, 18)
+    cell.plus:SetPoint("CENTER")
+    cell.plus:SetTexture("Interface\\PaperDollInfoFrame\\Character-Plus")
+    cell.plus:SetAlpha(0.3)
+    if ns.HasAtlas("UI-HUD-ActionBar-IconFrame") then
+        cell.frame = cell:CreateTexture(nil, "OVERLAY")
+        cell.frame:SetAtlas("UI-HUD-ActionBar-IconFrame")
+        cell.frame:SetPoint("TOPLEFT", -1, 1)
+        cell.frame:SetPoint("BOTTOMRIGHT", 2, -2)
+    end
     cell:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    cell.formName = ns.Text(holder, "OVERLAY", "GameFontNormal")
+    cell.formName:SetPoint("TOPLEFT", cell, "TOPRIGHT", 10, -1)
+    cell.formName:SetPoint("RIGHT", holder, "RIGHT", -6, 0)
+    cell.formName:SetJustifyH("LEFT")
+    cell.spell = ns.Text(holder, "OVERLAY", "GameFontHighlight")
+    cell.spell:SetPoint("BOTTOMLEFT", cell, "BOTTOMRIGHT", 10, 1)
+    cell.spell:SetPoint("RIGHT", holder, "RIGHT", -6, 0)
+    cell.spell:SetJustifyH("LEFT")
+    cell.spell:SetWordWrap(false)
+
     cell:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     cell:RegisterForDrag("LeftButton")
     local function drop()
@@ -196,22 +387,68 @@ local function CreateCell(r)
         if id and cell.form then ClearCursor(); SetCell(r, id); return true end
     end
     cell:SetScript("OnReceiveDrag", drop)
-    cell:SetScript("OnClick", function(_, button)
+    cell:SetScript("OnClick", function(self, button)
         if drop() then return end
         local m = DB().macros[selected]
+        if button == "LeftButton" and cell.form and not (m and m.spells[cell.form]) then
+            ns.OpenEntryPicker(self, function(entry) SetCell(r, entry) end)   -- browse macros
+            return
+        end
         if button == "RightButton" and m and cell.form and m.spells[cell.form] then SetCell(r, nil) end
     end)
     cell:SetScript("OnDragStart", function()
         local m = DB().macros[selected]
         local id = m and cell.form and m.spells[cell.form]
-        local pickup = (C_Spell and C_Spell.PickupSpell) or PickupSpell
-        if id and pickup then pickup(id); SetCell(r, nil) end
+        if not id then return end
+        if MacroOf(id) then
+            local index = ns.FindMacro(MacroOf(id))
+            if index and PickupMacro then PickupMacro(index); SetCell(r, nil) end
+            return
+        end
+        local item = ItemOf(id)
+        local pickup = item and ((C_Item and C_Item.PickupItem) or PickupItem) or ((C_Spell and C_Spell.PickupSpell) or PickupSpell)
+        if pickup then pickup(item or id); SetCell(r, nil) end
     end)
+    -- shown / hidden with its row
+    cell.SetShown = function(self, on) holder:SetShown(on) end
     return cell
+end
+
+-- browse: a menu of Macro Buddy's macros (by group) and your own macros
+function ns.OpenEntryPicker(owner, choose)
+    if not (MenuUtil and MenuUtil.CreateContextMenu) then
+        ns.Print("drag a spell, item or macro onto the slot.")
+        return
+    end
+    MenuUtil.CreateContextMenu(owner, function(_, root)
+        for _, key in ipairs(ns.groupOrder) do
+            local group = ns.groups[key]
+            local sub
+            for _, macro in ipairs(group.macros) do
+                if ns.Applies(group, macro) then
+                    sub = sub or root:CreateButton(group.label or key)
+                    sub:CreateButton(macro.name, function() choose("macro:" .. macro.name) end)
+                end
+            end
+        end
+        local mine
+        local ours = {}
+        for _, perChar in ipairs({ false, true }) do
+            for name in pairs(ns.OwnedTable(perChar)) do ours[name] = true end
+        end
+        for i = 1, ns.AllMacros() do
+            local name = GetMacroInfo(i)
+            if name and strtrim(name) ~= "" and not ours[name] then   -- Macro Buddy's own are listed above
+                mine = mine or root:CreateButton("Your macros")
+                mine:CreateButton(name, function() choose("macro:" .. name) end)
+            end
+        end
+    end)
 end
 
 local function NewMacro()
     local b = DB()
+    if #b.macros >= MAX_MACROS then return end
     local n = #b.macros + 1
     local name = "Form " .. n
     local taken = true
@@ -221,41 +458,45 @@ local function NewMacro()
     end
     b.macros[#b.macros + 1] = { name = name, spells = {} }
     selected = #b.macros
-    Refresh()
+    Changed()
 end
 
--- the builder is a page of the main window (the "Form Builder" tab); UI.lua
--- creates it inside the window and places it next to the tabs
 local function CreatePanel(parent)
     frame = CreateFrame("Frame", nil, parent)
     frame:SetScript("OnShow", Refresh)
 
-    -- left: your macros
-    for i = 1, LIST_ROWS do
-        local btn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-        btn:SetSize(130, 24)
-        btn:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -(i - 1) * 28)
-        btn:SetScript("OnClick", function() selected = i; Refresh() end)
-        listButtons[i] = btn
-    end
-    frame.new = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    frame.new:SetSize(130, 26)
-    frame.new:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
-    frame.new:SetText("New macro")
-    frame.new:SetScript("OnClick", NewMacro)
+    local card = CreateFrame("Frame", nil, frame)
+    frame.card = card
+    card:SetPoint("TOPLEFT")
+    card:SetPoint("TOPRIGHT")
+    card:SetHeight(-SLOTS_TOP + 3 * (SLOT_H + SLOT_GAP_Y) + 84)
+    ns.DressCard(card, true)
+    ns.SetCardState(card, true, false)   -- a character macro: the brown ribbon
+    card.label:Hide()                    -- the name box takes its place
 
-    -- right: the editor
-    frame.editor = CreateFrame("Frame", nil, frame)
-    frame.editor:SetPoint("TOPLEFT", frame, "TOPLEFT", 142, 0)
-    frame.editor:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+    -- the round icon: drag it onto an action bar (it picks the macro up)
+    local grab = CreateFrame("Button", nil, card)
+    grab:SetAllPoints(card.icon)
+    grab:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    grab:RegisterForDrag("LeftButton")
+    grab:SetScript("OnDragStart", function()
+        local m = DB().macros[selected]
+        if not m or m.name == "" then return end
+        if InCombatLockdown() then ns.Print("can't pick a macro up in combat."); return end
+        local index = ns.FindMacro(m.name)
+        if index and not ns.OwnedTable(true)[m.name] then
+            ns.Print("you already have a macro named " .. m.name .. ": pick another name.")
+            return
+        end
+        if not index then Apply(true, m.name); index = ns.FindMacro(m.name) end
+        if index and PickupMacro then PickupMacro(index)
+        else ns.Print("put a spell into a slot first, then drag the icon.") end
+    end)
+    card.grab = grab
 
-    local nameLabel = frame.editor:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    nameLabel:SetPoint("TOPLEFT", 0, -8)
-    nameLabel:SetText("Name")
-    nameLabel:SetTextColor(0.15, 0.09, 0.03)
-    frame.name = CreateFrame("EditBox", nil, frame.editor, "InputBoxTemplate")
-    frame.name:SetSize(150, 22)
-    frame.name:SetPoint("LEFT", nameLabel, "RIGHT", LABEL_W - 36, 0)
+    frame.name = CreateFrame("EditBox", nil, card, "InputBoxTemplate")
+    frame.name:SetSize(190, 22)
+    frame.name:SetPoint("TOPLEFT", card.ribbon, "TOPLEFT", 78, -12)
     frame.name:SetAutoFocus(false)
     frame.name:SetMaxLetters(16)
     frame.name:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
@@ -263,39 +504,35 @@ local function CreatePanel(parent)
     frame.name:SetScript("OnTextChanged", function(self, user)
         local m = DB().macros[selected]
         if user and m then
-            m.name = strtrim(self:GetText())
-            Refresh(); Later()
+            m.name = strtrim(self:GetText() or "")
+            Changed(); Later()
         end
     end)
+    card.desc:SetPoint("RIGHT", card, "RIGHT", -20, 0)
+    card.desc:SetText("One button for every form: it casts what is in the slot of the form you are in.")
 
-    for r = 1, #FORMS do
-        local l = frame.editor:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        l:SetPoint("LEFT", frame.editor, "TOPLEFT", 0, -(44 + (r - 1) * (CELL + GAP) + CELL / 2))
-        l:SetTextColor(0.15, 0.09, 0.03)
-        labels[r] = l
-        cells[r] = CreateCell(r)
-    end
+    for r = 1, #FORMS do cells[r] = CreateCell(r) end
 
-    frame.delete = CreateFrame("Button", nil, frame.editor, "UIPanelButtonTemplate")
-    frame.delete:SetSize(90, 24)
-    frame.delete:SetPoint("BOTTOMRIGHT", 0, 0)
+    frame.preview = ns.CreatePreview(card, PREVIEW_TOP)
+    frame.body = ns.Text(card, "OVERLAY", "GameFontHighlightSmall")
+    frame.body:SetPoint("BOTTOMLEFT", card, "BOTTOMLEFT", 22, 16)
+    frame.body:SetPoint("RIGHT", card, "RIGHT", -130, 0)
+    frame.body:SetJustifyH("LEFT")
+    ns.Color(frame.body, ns.GRAY)
+
+    frame.delete = CreateFrame("Button", nil, card, "UIPanelButtonTemplate")
+    frame.delete:SetSize(104, 22)
+    frame.delete:SetPoint("BOTTOMRIGHT", -14, 12)
     frame.delete:SetText("Delete")
     frame.delete:SetScript("OnClick", function()
         local b = DB()
         table.remove(b.macros, selected)
-        Refresh(); Apply(true)
+        if selected > #b.macros then selected = #b.macros end
+        Changed(); Apply(true)
     end)
 
-    frame.hint = frame.editor:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    frame.hint:SetPoint("BOTTOMLEFT", 0, 0)
-    frame.hint:SetPoint("RIGHT", frame.delete, "LEFT", -8, 0)
-    frame.hint:SetJustifyH("LEFT")
-    frame.hint:SetTextColor(0.15, 0.09, 0.03)
-    frame.hint:SetText("Drag a spell into a slot, right-click empties it. Then drag the macro from /macro onto a bar.")
-
-    frame.empty = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    frame.empty:SetPoint("CENTER", frame.editor, "CENTER")
-    frame.empty:SetTextColor(0.15, 0.09, 0.03)
+    frame.empty = ns.Text(frame, "OVERLAY", "GameFontNormal")
+    frame.empty:SetPoint("TOP", 0, -60)
     frame.empty:SetText("Press \"New macro\" to start.")
 
     DB()
@@ -303,7 +540,11 @@ local function CreatePanel(parent)
     return frame
 end
 
-ns.CreateBuilderPanel, ns.BuilderRefresh = CreatePanel, Refresh
+ns.CreateBuilderPanel, ns.BuilderRefresh, ns.BuilderNew = CreatePanel, Refresh, NewMacro
+ns.BUILDER_MAX = MAX_MACROS
+function ns.BuilderMacros() return DB().macros end
+function ns.BuilderSelected() return selected end
+function ns.BuilderSelect(i) selected = i end
 
 -- auto update
 local f = CreateFrame("Frame")

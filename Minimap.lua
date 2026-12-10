@@ -34,7 +34,7 @@ end
 
 local function UpdateState()
     if not button then return end
-    button.active:SetShown(MacroBuddyDB.gather ~= nil)
+    button.active:SetShown(MacroBuddyDB.gatherOn and true or false)
 end
 
 local function CreateButton()
@@ -69,11 +69,16 @@ local function CreateButton()
     button.active:Hide()
 
     button:SetScript("OnClick", function(_, mouse)
-        if mouse == "RightButton" then
-            ns.GatherCommand("gather")
-        else
-            ns.ToggleWindow()
-        end
+        -- an error in the window must not leave the button stuck: say what it is in chat
+        local ok, err = pcall(function()
+            if mouse == "RightButton" then
+                ns.GatherCommand("gather")
+            else
+                ns.ToggleWindow()
+            end
+        end)
+        UpdateState()
+        if not ok then ns.Print("the minimap button failed: " .. tostring(err)) end
     end)
     button:SetScript("OnDragStart", function(self)
         self:SetScript("OnUpdate", function()
@@ -101,8 +106,8 @@ end
 -- keep the check in step with Gather mode (the window refreshes on the same signal)
 local previous = ns.OnChanged
 ns.OnChanged = function()
-    if previous then previous() end
     UpdateState()
+    if previous then previous() end
 end
 
 local f = CreateFrame("Frame")

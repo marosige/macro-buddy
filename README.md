@@ -8,35 +8,55 @@ Made for **World of Warcraft: Forever**.
 
 ## Features
 
-- **The Macro Buddy window** (`/mab`, or Settings > AddOns > Macro Buddy): one tab per group (General, Druid, Herbalism, ...), every macro with its icon and a short description of what it does, and an **Add** / **Update** / **Remove** button for each. **Add all** does a whole tab at once. The **Settings** button in the window opens the settings page, and the settings page has an **Open Macro Buddy** button back. Then drag the macro from `/macro` onto your action bar.
+- **The Macro Buddy window** (`/mab`; the Settings are a bookmark tab on its right edge), drawn like the game's own Legacy Challenges window: a search box and the groups on the left (General, Druid, Herbalism, ...), a card for every macro on the right with its icon and a short description of what it does. Macros you have are bright, the others dimmed; the list on the left shows how many of each group you have. Drag a card's icon onto an action bar and the macro is made (see "Macros are made for you"); with that switched off, each card has an **Add** / **Update** / **Remove** button and **Add all** does the whole group (or everything the search found).
 
-- Spell names in the descriptions are links: hover one to see the spell. Macros you already have (added or outdated) are listed first in each tab; switch that off in the settings if you prefer the fixed order.
+- **Bookmark tabs on the right edge of the window**: Macros and Settings.
+- **Click a card's icon to run the macro** (a live test, even before you add it); **drag the icon onto an action bar**. A macro that pairs an everyday spell with a rarer one, like **Shred (Ravage)**, shows the everyday spell big and the rarer one as a small badge.
+- On the right of every card an "under the hood" panel shows what the macro really does, like a bit of code: `if` / `else if` / `else`, the condition in words, the `/command` (hover it to see what it does) and the spell icon and name (hover them for the spell's tooltip). The text on the left stays short, except for the Macro Buddy switches (`/mab gather` ...), where the addon does the work.
 - **Druid macros** (character macros):
   - Form buttons that put you into a form or switch you over, but never toggle you out: Cat, Bear (Dire Bear once you know it), Moonkin, and a smart Travel (water: Aquatic Form, outdoors: Travel Form, indoors: Cat Form).
   - A "Formless" button that drops any form and dismounts you.
-  - Prowl and Dash from any form: they shift you into Cat Form first (from another form: 1st press shifts, 2nd press casts), and Prowl never takes you out of stealth.
-  - Cat openers that pick the stealth version while prowling: behind the target Ravage / Shred, in front Pounce / Claw.
+  - Prowl and Dash from any form: they shift you into Cat Form first (from another form: 1st press shifts, 2nd press casts; in Forever the shift is on the global cooldown and a macro stops there, so one press can't do both). Or switch on **Hold to keep casting** in the settings (the game's press and hold casting): hold the key and it shifts, then casts, and Prowl never takes you out of stealth.
+  - Cat attacks that pick the stealth opener while prowling: **Shred (Ravage)** behind the target, **Rake (Pounce)** from any side. Their icon on the bar follows stealth.
   - Mouseover heals and buffs (Rejuvenation, Regrowth, Healing Touch, Swiftmend, Innervate, Remove Curse, Abolish Poison, Mark of the Wild, Thorns) that fall back to your target and then to yourself; Rebirth and Revive on a dead friend; mouseover Entangling Roots; Prowl; Dash.
   - Forever removed powershifting, so there is no powershift macro.
-- **General macros** (for every class): Macro Buddy (opens this window, so you can put it on your action bar), Hearth, Dismount, Sit, raid markers (Mark Skull / Mark Cross / Clear Marks on the unit under your mouse), Clear Target, Follow, Assist, Inspect, Trade, Ready Check, Reload and the basic emotes (Thanks, Hello, Bye, Welcome, Congrats, Sorry, Cheer, Dance, Wave, Bow, Laugh).
+- **General macros** (for every class): Dismount, Sit, Clear Target, Follow, Assist, Inspect, Trade, Ready Check, Reload. **Markers**: all eight raid markers on the unit under your mouse, else your target, else yourself (a tank marker on you). They are named like the game names them (Skull, Cross, Square, Moon, Triangle, Diamond, Circle, Star); the card lists what each is usually used for. **Emotes**: Thanks, Hello, Bye, Welcome, Congrats, Sorry, Cheer, Dance, Wave, Bow, Laugh. **Consumables**: Eat, Drink, Health Potion, Mana Potion and First Aid (bandages, used on yourself) always use the best one in your bags (the one that restores the most, that you are high enough level for). Macro Buddy rewrites the macro when your bags change, out of combat; with none in your bags it points at a basic item of that kind. The amounts are read from the item's description, so this needs an English client. **Chat** (to your raid, party or instance chat): Drinking, Eating, Need Mana, Need Health, Ready, Wait for Me, AFK, Thanks Group, "Kid Woke Up" (a brb line to your raid / party via `/mab group <text>`) and "My Mob" (`/wait`, then a polite line to someone taking your mob).
 - **Herbalism macros** (general macros):
-  - **Gather**: the ultimate gathering button. One press turns on Find Herbs, hides grass and ground clutter, switches auto loot on and lets you loot and gather with the Interact key (stand next to a node, press the key). Press it again and every setting goes back the way it was, including the tracking you had before.
+  - **Gather**: the ultimate gathering button. One press turns on Find Herbs, hides grass and ground clutter, switches auto loot on (Shift + click keeps looting everything too: while auto loot is on because of Gather, the game's auto loot key is set to none, and yours comes back when it goes off) and lets you loot and gather with the Interact key (stand next to a node, press the key). Press it again and it all goes off. Gather has an internal on / off state that every press turns around.
   - Find Herbs, Grass, Auto Loot and Key Loot as separate on / off buttons.
-  - In Settings > AddOns > Macro Buddy you choose what Gather includes, and whether Find Herbs should always stay on: it then stays on when you leave Gather mode and comes back by itself after login and after death (a Find Minerals you chose yourself is left alone).
+  - What Gather does is set on its own card: every line of the "under the hood" panel has a value at its end, a small drop-down. **toggle** (default) follows Gather: on when Gather goes on, off when it goes off. **on** is always switched on by Gather (Find Herbs on also comes back by itself after login and death; a Find Minerals you chose yourself is left alone). **off** is always switched off. The **//** before a line leaves that part out: Gather does not touch it (auto loot is left out by default).
 - **Your own macros**: add them to the `custom` group in `Macros.lua`.
 - Spell names are filled in from spell IDs (a macro whose spell does not exist is skipped), so the macros work in any client language, and Bear picks Dire Bear Form once you know it.
 - Running it again updates the macros. Macro Buddy only ever changes or deletes the macros it created; if you already have a macro with the same name, yours is kept and Macro Buddy's is skipped.
 - Macro names are short (Rejuv, Travel, Cat ...) because they show on your action buttons.
 
+## Spells you have not learned yet
+A macro with several spells leaves out the ones you haven't learned (the rest still works). A macro that has nothing left to cast shows a grey icon and a red "needs ..." line on its card, and can't be dragged onto a bar until you learn the spell.
+
+Everywhere a spell is shown (the code panel of a card, the Form Builder slots) a spell or form you haven't learned yet is marked in red: "not learned yet". The macro is still made, and works once you learn it. The Form Builder lists every form; the Bear row uses Dire Bear Form when you have it, else Bear Form, and a form you haven't learned is left out of the macro until you do.
+
+## Macros are made for you
+The eye next to a card's name (crossed out when hidden) hides the macro's name on the action bar: the text on the button is made invisible, the macro keeps its name (the game's own action bars; no limit). The setting "Hide macro names on bars" is the starting point for every macro (default: names shown); the eye changes one macro, which then keeps its own choice. **Apply to all** next to the setting clears every eye, so all macros follow the setting.
+The macros you have are brought up to date by themselves at every login and `/reload` (nothing new is made: a macro you removed stays removed).
+Macro Buddy manages your macros like a spellbook. **Drag a card's icon onto an action bar** and the macro is made and picked up; you never need to open `/macro`. A macro that is on no action bar is removed again a moment later (never during combat). Only the bars of the active specialization can be read, so what is on your bars is remembered per character and spec: a general macro stays while it is on any of your characters' bars, and nothing is removed until Macro Buddy has seen the bars of both specs once. Click the icon to run it. If you prefer adding and removing by hand, switch off "Keep only macros on my bars" in the Settings.
+
 ## Smart Cast (every class)
 
-The **Smart Cast** tab (any class): four rows, each one macro. Drag a spell from your spellbook into the slot, then tick who it should go to: **Mouseover**, **Focus**, **Alt: me** (yourself while Alt is held) and **Enemy spell** (otherwise a friendly / heal spell). You get e.g. `/cast [mod:alt,@player][@mouseover,help,nodead][@focus,help,nodead][] Rejuvenation`, named after the spell (or any name you type). Right-click empties a slot and removes the macro.
-
-## Minimap button
+**Smart Cast** in the window (any class): your macros are listed under it on the left (up to 12, **New macro** adds one), one page each. Drag a spell from your spellbook onto the circle, then tick who it should go to: **Mouseover**, **Focus**, **Alt: me** (yourself while Alt is held) and **Enemy spell** (otherwise a friendly / heal spell). You get e.g. `/cast [mod:alt,@player][@mouseover,help,nodead][@focus,help,nodead][] Rejuvenation`, named after the spell (or any name you type). Right-click on the circle empties it and removes the macro.
 
 ## Form Builder (druids)
 
-The **Form Builder** tab of the window (or `/mab builder`). Press **New macro**, give it a name and drag a spell from your spellbook into the slot next to each form (No form, Bear, Aquatic, Cat, Travel, Moonkin - only the forms you know). Right-click empties a slot. The result is one macro you can put on any bar: it casts the spell of the form you are in (`[noform] Rejuvenation; [form:1] Maul; [form:2] Claw`). Form spells use `!`, so pressing them never leaves the form. The macro updates by itself when you edit it, learn a form or change spec (after combat if you are fighting).
+**Form Builder** in the window (or `/mab builder`); your form macros are listed under it on the left. Press **New macro**, type a name on the ribbon and drag a spell from your spellbook into the slot next to each form's icon (an item from your bags works too; No form, Bear, Aquatic, Cat, Travel, Moonkin - only the forms you know). Right-click empties a slot. A slot can also hold one of your macros (drag it in, or click an empty slot to browse Macro Buddy's macros and your own): its lines get the form condition, also the ones that already have conditions (`/cast [@mouseover,help][] Rejuvenation` in the Cat slot becomes `/cast [form:2,@mouseover,help][form:2] Rejuvenation`), e.g. "Prowl Off" (`/cancelaura Prowl`) in the Cat slot leaves stealth. Chat and emote lines can't depend on the form and are left out (the card says so). Renaming a macro on the ribbon renames the macro itself, so it stays on your bars. Under the slots a dark panel shows the whole macro text and what it does, like on the cards. Drag the round icon of the card onto an action bar. The result is one macro you can put on any bar: it casts the spell of the form you are in (`[noform] Rejuvenation; [form:1] Maul; [form:2] Claw`). Form spells use `!`, so pressing them never leaves the form. The macro updates by itself when you edit it, learn a form or change spec (after combat if you are fighting).
+
+## New macros window (optional)
+
+Settings: **New macros window** (off by default; the Settings tab of the window). When you learn a spell that makes a macro possible, or makes one better (for example Pounce for the Rake (Pounce) macro), a small window lists it with its description. Drag the icon onto an action bar: the macro is made for you. The window drops each macro once it is on a bar, goes away when the list is empty, remembers where you put it, and the X closes it. Macros you could already make when you first logged in are not "new".
+
+## Sections
+
+Inside a category on the left, the macros are grouped under small headings (for example Druid: Healing, Support, Forms, Stealth and openers). A search lists the matches without headings.
+
+## Minimap button
 
 Left click opens the window, right click switches Gather mode on and off (a green check on the button shows it is on), drag moves it around the minimap. It can be hidden in the settings or with `/mab minimap`. It has no tooltip on purpose.
 
@@ -45,23 +65,22 @@ Left click opens the window, right click switches Gather mode on and off (a gree
 | Command | Action |
 | --- | --- |
 | `/mab` | open the Macro Buddy window |
-| `/mab make` | create / update all macros for your class |
+| `/mab make` | bring the macros you have up to date (with "Keep only macros on my bars" off: create them all) |
 | `/mab gather` | Gather mode on / off |
 | `/mab herbs`, `/mab grass`, `/mab autoloot`, `/mab keyloot` | one of the gathering switches |
 | `/mab minimap` | show / hide the minimap button |
 | `/mab settings` | open the settings |
-| `/mab druid`, `/mab herb`, `/mab general`, `/mab custom` | only that group |
+| `/mab general`, `/mab markers`, `/mab emotes`, `/mab chat`, `/mab consumables`, `/mab druid`, `/mab herb`, `/mab custom` | only that group |
+| `/mab group <text>` | say it in raid chat (raid), party chat (party) or instance chat |
 | `/mab list` | show which macros you would get |
 | `/mab delete` | delete the macros Macro Buddy created |
-| `/mab grass` | hide / show grass and ground clutter |
-| `/mab auto` | update the macros at every login |
 | `/mab help` | list all commands |
 
-Macros can't be changed in combat.
+Macros can't be changed in combat. The `/mab` commands take macro conditions like the game's own: `/mab [form:1] gather`.
 
 ## Icons
 
-Macros with a `#showtooltip` show the icon of their spell. The others (emotes, commands, markers, gathering switches) get a fitting picture of their own, or, with **Creative icons** switched off in the settings, one general icon per kind (emote, command, marker, gathering). A macro with neither gets the question mark.
+Macros with a `#showtooltip` show the icon of their spell. The others (emotes, commands, markers, gathering switches) get a fitting picture of their own, or, without one, a general icon per kind (emote, command, marker, gathering). A macro with neither gets the question mark.
 
 ## Adding macros
 
