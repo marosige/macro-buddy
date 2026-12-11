@@ -1171,12 +1171,12 @@ local function NewPic(parent, size, round)
     return holder
 end
 
--- the picture of a macro group: its class circle, its own icon, else its first macro's
+-- the picture of a macro group: its class circle, else the group's own icon (Macros.lua)
 local function GroupPic(key)
     local g = ns.groups[key]
     if g.kind == "class" then return nil, g.class end
-    if g.icon then return ns.ResolveIcon(g.icon) end
-    return g.macros[1] and IconOf(g.macros[1])
+    if type(g.icon) == "string" then return g.icon end   -- a texture path
+    return (ns.ResolveIcon(g.icon))
 end
 
 ---------------------------------------------------------------------------
@@ -1823,10 +1823,7 @@ local function BuildOptions(panel)
         c:SetSize(22, 22)
         c:SetPoint("TOPLEFT", 14 + col * CELL_W, -(cats.y + row * CELL_H))
         c:SetHitRectInsets(0, -(CELL_W - 30), 0, 0)
-        local first
-        for _, m in ipairs(g.macros) do first = first or m end
-        local icon = g.icon and ns.ResolveIcon(g.icon) or (first and IconOf(first))
-        local pic = Pic(cats, 18, icon, g.kind == "class" and g.class)
+        local pic = Pic(cats, 18, GroupPic(key))
         pic:SetPoint("LEFT", c, "RIGHT", 4, 0)
         local l = Text(cats, "OVERLAY", "GameFontHighlight")
         l:SetPoint("LEFT", pic, "RIGHT", 6, 0)

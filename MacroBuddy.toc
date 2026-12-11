@@ -2,7 +2,7 @@
 ## Title: Macro Buddy
 ## Notes: Your favourite macros for every class: mouseover heals and buffs, form and stance buttons, markers, consumables, herbalism helpers.
 ## Author: marosige
-## Version: 0.1.3
+## Version: 0.1.4
 ## SavedVariables: MacroBuddyDB
 ## SavedVariablesPerCharacter: MacroBuddyCharDB
 ## Category: Interface Enhancements

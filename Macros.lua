@@ -24,6 +24,8 @@ A macro:
 
 A group:
     label   = name shown in the window and in chat
+    icon    = the category's picture in the menu and the settings: a texture path, or
+              { spell = ID } / { item = ID }; class groups show their class circle instead
     kind    = "class" (with class = "DRUID" ...): shown for that class by default; other
               classes can switch it on in the settings to look at it
               "profession" (with profession = a spell ID the profession teaches): shown when
@@ -452,6 +454,7 @@ ns.groups = {
     -- Useful for every class: handy commands
     general = {
         label = "General",
+        icon = "Interface\\Icons\\INV_Misc_Rune_01",   -- the hearthstone
         perChar = false,
         macros = {
             { name = "Dismount", section = "Movement and party", cat = "command", texture = { item = 2411 },
@@ -489,6 +492,7 @@ ns.groups = {
     -- else yourself (e.g. a tank marker on you). Pressing again takes it off.
     markers = {
         label = "Markers",
+        icon = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8",   -- the skull
         perChar = false,
         -- Named like the game names the marker; the card's description lists what it is
         -- usually used for (raid / dungeon conventions; guilds differ).
@@ -527,6 +531,7 @@ ns.groups = {
     -- Emotes for every class
     emotes = {
         label = "Emotes",
+        icon = "Interface\\Icons\\INV_Mask_01",
         perChar = false,
         macros = {
             { name = "Thanks", section = "Greetings", cat = "emote",
@@ -570,6 +575,7 @@ ns.groups = {
     -- pick; Macro Buddy rewrites the macro when your bags change (Consumables.lua)
     consumables = {
         label = "Consumables",
+        icon = { item = 118 },   -- Minor Healing Potion, the most basic one
         perChar = false,
         macros = {
             { name = "Eat", best = "food",
@@ -594,6 +600,7 @@ ns.groups = {
     -- Chat lines you type often
     chat = {
         label = "Chat",
+        icon = "Interface\\GossipFrame\\GossipGossipIcon",   -- a speech bubble
         perChar = false,
         macros = {
             -- /mab group: raid chat in a raid, party chat in a party (/p in a raid
@@ -635,6 +642,7 @@ ns.groups = {
     -- Your own favourites
     custom = {
         label = "Custom",
+        icon = "Interface\\Icons\\INV_Misc_Note_01",
         perChar = false,
         macros = {
             -- { name = "Example", body = "#showtooltip\n/cast {774}" },
