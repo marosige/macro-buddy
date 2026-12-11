@@ -638,7 +638,9 @@ lua.execute(r"""
   for _ in pairs(MacroBuddyCharDB.fresh) do n = n + 1 end
   local cnt = 0; for _ in pairs(MacroBuddyCharDB.seen) do cnt = cnt + 1 end
   assert(n > 0, "a newly learned spell makes macros fresh (seen " .. cnt .. ", regrowth " .. tostring(MacroBuddyCharDB.seen.Regrowth) .. ")")
-  assert(MacroBuddyNewWindow, "window made")
+  assert(not MacroBuddyNewWindow, "not announced on the first look: data may still be unsteady")
+  ns_.NewMacrosRefresh()
+  assert(MacroBuddyNewWindow, "window made on the second look")
   db.newMacros = false
   ns_.NewMacrosRefresh()
 

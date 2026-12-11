@@ -56,8 +56,11 @@ end
 local function Waiting()
     local c, list = CharDB(), {}
     if not c or not c.fresh or not (MacroBuddyDB and MacroBuddyDB.newMacros) then return list end
-    local now = Available()
+    -- the bars can be empty or half there right after a loading screen (leaving an
+    -- instance): a macro that is on a bar would look "not placed". Wait for readable bars.
     local scan = ns.BarScan and ns.BarScan()
+    if scan and (not scan.any or scan.unreadable) then return list, true end
+    local now = Available()
     for _, key in ipairs(ns.groupOrder) do
         for _, macro in ipairs(ns.groups[key].macros) do
             local a = c.fresh[macro.name] and now[macro.name]
@@ -159,10 +162,24 @@ local function CreateWindow()
     window:Hide()
 end
 
+-- a macro is only announced when two looks in a row (a few seconds apart) agree: spell and
+-- bar data is unsteady for a moment after a loading screen, and a window that appears
+-- and vanishes again is worse than one that comes a little later
+local looked = {}
+
 function ns.NewMacrosRefresh()
     if not MacroBuddyDB then return end
     Scan()
-    local list = Waiting()
+    local list, notReady = Waiting()
+    local stable, seenNow = {}, {}
+    for _, a in ipairs(list) do
+        seenNow[a.macro.name] = true
+        if looked[a.macro.name] then stable[#stable + 1] = a end
+    end
+    local again = #stable < #list or notReady
+    looked = notReady and looked or seenNow
+    if again then ns.NewMacrosLater(3) end
+    list = stable
     if #list == 0 then
         if window then window:Hide() end
         return
@@ -195,6 +212,7 @@ local function Later(delay)
     pending = true
     C_Timer.After(delay, function() pending = false; if ns.NewMacrosRefresh then ns.NewMacrosRefresh() end end)
 end
+ns.NewMacrosLater = Later
 
 local f = CreateFrame("Frame")
 for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED", "ACTIONBAR_SLOT_CHANGED", "CURSOR_CHANGED" }) do
