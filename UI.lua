@@ -39,7 +39,6 @@ local window
 local page = "macros"         -- "macros" or "builder"
 local group                   -- the selected group (key)
 local search = ""
-local collapsed = {}          -- category header -> true
 local catButtons = {}
 local shown = {}              -- the cards of the current list: { group, macro }
 local lastList
@@ -824,8 +823,12 @@ local function CodeHeight(n) return n * CODE_LINE + 2 * CODE_PAD + 2 end
 function ns.CreatePreview(card, topY)
     local p = {}
     p.flow = CodePanel(card)
-    p.flow:SetPoint("TOPLEFT", card, "TOPLEFT", 14, topY)
-    p.flow:SetPoint("TOPRIGHT", card, "TOPRIGHT", -14, topY)
+    function p:Place(y)
+        self.flow:ClearAllPoints()
+        self.flow:SetPoint("TOPLEFT", card, "TOPLEFT", 14, y)
+        self.flow:SetPoint("TOPRIGHT", card, "TOPRIGHT", -14, y)
+    end
+    p:Place(topY)
     function p:Set(real, template)
         if not real then self.flow:Hide(); return 0 end
         local lines = {}
@@ -966,7 +969,7 @@ local function InitCard(card, data)
             -- three states: follow the setting, always show, always hide
             local setting = MacroBuddyDB.hideNames and "hidden" or "shown"
             local modes = {
-                { "default", "Follow the setting (" .. setting .. ")" },
+                { "default", "Follow global setting (" .. setting .. ")" },
                 { "show", "Always show the name" },
                 { "hide", "Always hide the name" },
             }
@@ -1105,6 +1108,78 @@ local function InitCard(card, data)
 end
 
 ---------------------------------------------------------------------------
+-- A small picture with a frame (the menu on the left, the settings): an icon in the
+-- cards' round-cornered mask and frame, a class circle as it is, or (round) a round
+-- icon in the minimap button's ring. pic:Set(icon, class) changes it.
+---------------------------------------------------------------------------
+
+local function NewPic(parent, size, round)
+    local holder = CreateFrame("Frame", nil, parent)
+    holder:SetSize(size, size)
+    local shadow = holder:CreateTexture(nil, "BACKGROUND")
+    shadow:SetPoint("TOPLEFT", -2, 1)
+    shadow:SetPoint("BOTTOMRIGHT", 2, -3)
+    shadow:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+    shadow:SetVertexColor(0, 0, 0, 0.55)
+    local t = holder:CreateTexture(nil, "ARTWORK")
+    t:SetAllPoints()
+    local mask = holder.CreateMaskTexture and holder:CreateMaskTexture()
+    local masked, frame = false, nil
+    if round then
+        if mask then
+            mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
+            mask:SetAllPoints(t)
+            t:AddMaskTexture(mask)
+        end
+        -- the minimap button's ring, scaled to this size (button: icon 19 px, ring 53 px)
+        local k = size / 19
+        local ring = holder:CreateTexture(nil, "OVERLAY")
+        ring:SetSize(53 * k, 53 * k)
+        ring:SetPoint("TOPLEFT", t, "TOPLEFT", -6 * k, 5 * k)
+        ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+        shadow:Hide()
+    else
+        if mask and HasAtlas("UI-Frame-IconMask") then
+            mask:SetAtlas("UI-Frame-IconMask")
+            mask:SetAllPoints(t)
+            masked = true
+        end
+        frame = holder:CreateTexture(nil, "OVERLAY")
+        frame:SetPoint("CENTER")
+        if Atlas(frame, "Legacy-Tree-Frame-icon-frame", true) then
+            frame:SetSize(size * 56 / 44, size * 56 / 44)   -- the same proportion as on the cards
+        end
+    end
+    function holder:Set(def, class)
+        local coords = class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
+        if coords then   -- a class circle: round already, no frame
+            if masked then t:RemoveMaskTexture(mask) end
+            t:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles")
+            t:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
+            if frame then frame:Hide() end
+            return
+        end
+        t:SetTexture(def or QUESTION)
+        if masked then
+            t:SetTexCoord(0, 1, 0, 1)
+            t:AddMaskTexture(mask)
+        elseif not round then
+            t:SetTexCoord(0.07, 0.93, 0.07, 0.93)   -- at least without the icon's dark edge
+        end
+        if frame then frame:Show() end
+    end
+    return holder
+end
+
+-- the picture of a macro group: its class circle, its own icon, else its first macro's
+local function GroupPic(key)
+    local g = ns.groups[key]
+    if g.kind == "class" then return nil, g.class end
+    if g.icon then return ns.ResolveIcon(g.icon) end
+    return g.macros[1] and IconOf(g.macros[1])
+end
+
+---------------------------------------------------------------------------
 -- Category list
 ---------------------------------------------------------------------------
 
@@ -1119,10 +1194,10 @@ local function CatButton(i)
     b.hl:SetAllPoints()
     b.hl:SetBlendMode("ADD")
     b.hl:SetAlpha(0.4)
-    b.toggle = b:CreateTexture(nil, "ARTWORK")
-    b.toggle:SetPoint("RIGHT", -6, 0)
+    b.pic = NewPic(b, 17)
+    b.pic:SetPoint("LEFT", 6, 0)
     b.text = Text(b, "OVERLAY", "Game15Font_Shadow", "GameFontNormal")
-    b.text:SetPoint("LEFT", 8, 0)
+    b.text:SetPoint("LEFT", b.pic, "RIGHT", 8, 0)
     b.text:SetPoint("RIGHT", -34, 0)
     b.text:SetJustifyH("LEFT")
     b.text:SetWordWrap(false)
@@ -1142,38 +1217,25 @@ local function ClearSearch()
     if SearchBoxTemplate_ClearText then SearchBoxTemplate_ClearText(window.search) else window.search:SetText("") end
 end
 
+-- the menu: every macro group, then the Form Builder; each with its picture
 local function Entries(keys)
     local list = {}
-    list[#list + 1] = { header = "macros", text = "Macros" }
-    if not collapsed.macros then
-        for _, key in ipairs(keys) do
-            local added, total = Count(key)
-            list[#list + 1] = {
-                text = ns.groups[key].label, count = added .. "/" .. total,
-                selected = page == "macros" and search == "" and group == key,
-                onClick = function() ClearSearch(); page, group = "macros", key end,
-            }
-        end
+    for _, key in ipairs(keys) do
+        local added, total = Count(key)
+        local icon, class = GroupPic(key)
+        list[#list + 1] = {
+            text = ns.groups[key].label, count = added .. "/" .. total, icon = icon, class = class,
+            selected = page == "macros" and search == "" and group == key,
+            onClick = function() ClearSearch(); page, group = "macros", key end,
+        }
     end
     if window.builderPanel then
         list[#list + 1] = {
-            header = "builder", text = ns.BuilderLabel(),
-            selected = page == "builder" and #ns.BuilderMacros() == 0,
-            onClick = function()
-                ClearSearch()
-                if page == "builder" then collapsed.builder = not collapsed.builder
-                else page, collapsed.builder = "builder", nil end
-            end,
+            text = ns.BuilderLabel(), icon = ns.BuilderIcon(),
+            count = #ns.BuilderMacros() .. "/" .. (ns.BUILDER_MAX or 8),
+            selected = page == "builder",
+            onClick = function() ClearSearch(); page = "builder" end,
         }
-        if not collapsed.builder then
-            for i, m in ipairs(ns.BuilderMacros()) do
-                list[#list + 1] = {
-                    text = m.name ~= "" and m.name or "(unnamed)",
-                    selected = page == "builder" and ns.BuilderSelected() == i,
-                    onClick = function() ClearSearch(); page = "builder"; ns.BuilderSelect(i) end,
-                }
-            end
-        end
     end
     return list
 end
@@ -1183,33 +1245,18 @@ local function RefreshCategories(keys)
     local list = Entries(keys)
     for i, e in ipairs(list) do
         local b = CatButton(i)
-        local indent = e.header and 0 or 10
         b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", window.cats, "TOPLEFT", 8 + indent, y)
+        b:SetPoint("TOPLEFT", window.cats, "TOPLEFT", 8, y)
         b:SetPoint("TOPRIGHT", window.cats, "TOPRIGHT", -20, y)
         y = y - ROW_H - 1
         b.text:SetText(e.text)
         b.count:SetText(e.count or "")
         b.count:SetShown(e.count ~= nil)
-        if e.header then
-            Atlas(b.normal, "common-button-list-collapseExpand", false, 0.22, 0.16, 0.1, 0.9)
-            Atlas(b.hl, "common-button-list-collapseExpand", false, 1, 1, 1, 0.15)
-            local isCollapsed = collapsed[e.header]
-            if not Atlas(b.toggle, isCollapsed and "common-button-list-plus" or "common-button-list-minus", true) then
-                b.toggle:SetTexture(isCollapsed and "Interface\\Buttons\\UI-PlusButton-Up" or "Interface\\Buttons\\UI-MinusButton-Up")
-                b.toggle:SetSize(14, 14)
-            end
-            b.toggle:SetShown(not e.noToggle)
-            b.onClick = e.onClick or function() collapsed[e.header] = not collapsed[e.header] end
-        else
-            Atlas(b.normal, e.selected and "Legacy-Challenge-Left-Sub-Tab-selected" or "Legacy-Challenge-Left-Sub-Tab", false,
-                1, 0.82, 0, e.selected and 0.18 or 0)
-            Atlas(b.hl, "Legacy-Challenge-Left-Sub-Tab-selected", false, 1, 0.82, 0, 0.12)
-            b.toggle:Hide()
-            b.onClick = e.onClick
-        end
-        local onClick = b.onClick
-        b.onClick = function() onClick(); ns.OnChanged() end
+        b.pic:Set(e.icon, e.class)
+        Atlas(b.normal, e.selected and "Legacy-Challenge-Left-Sub-Tab-selected" or "Legacy-Challenge-Left-Sub-Tab", false,
+            1, 0.82, 0, e.selected and 0.18 or 0)
+        Atlas(b.hl, "Legacy-Challenge-Left-Sub-Tab-selected", false, 1, 0.82, 0, 0.12)
+        b.onClick = function() e.onClick(); ns.OnChanged() end
         Color(b.text, e.selected and WHITE or GOLD)
         b:Show()
     end
@@ -1230,6 +1277,9 @@ local function Refresh()
     local combat = InCombatLockdown()
 
     local onSettings = page == "settings"
+    -- "New section" sits left of "New macro", on the Form Builder page only
+    window.section:SetShown(page == "builder")
+    window.hint:SetPoint("RIGHT", page == "builder" and window.section or window.action, "LEFT", -12, 0)
     window.settingsPage:SetShown(onSettings)
     window.cats:SetShown(not onSettings)
     window.divider:SetShown(not onSettings)
@@ -1257,7 +1307,8 @@ local function Refresh()
         local n, max = #ns.BuilderMacros(), ns.BUILDER_MAX or 8
         window.action:SetText("New macro")
         window.action:SetEnabled(n < max)
-        window.hint:SetText("Drag a spell into a slot (right-click empties it), then drag the round icon onto an action bar.")
+        window.section:SetEnabled(#ns.BuilderSections() < ns.BUILDER_MAX_SECTIONS)
+        window.hint:SetText("Drag spells into the slots (right-click empties), then drag the round icon to a bar.")
         window.empty:Hide()
         if ns.BuilderRefresh then ns.BuilderRefresh() end
         return
@@ -1327,6 +1378,15 @@ end
 -- Window
 ---------------------------------------------------------------------------
 
+-- the Form Builder page sits where the cards are (classes with forms, or a preview)
+local function MakeBuilderPanel()
+    if window.builderPanel or not (ns.HasBuilder and ns.HasBuilder() and ns.CreateBuilderPanel) then return end
+    local panel = ns.CreateBuilderPanel(window)
+    panel:SetPoint("TOPLEFT", window.cards, "TOPLEFT", 4, -3)
+    panel:SetPoint("BOTTOMRIGHT", window.cards, "BOTTOMRIGHT", 0, 5)
+    window.builderPanel = panel
+end
+
 local function CreateWindow()
     local db = MacroBuddyDB
     local ok, frame = pcall(CreateFrame, "Frame", "MacroBuddyWindow", UIParent, "PortraitFrameTemplate")
@@ -1362,6 +1422,21 @@ local function CreateWindow()
     bg:SetPoint("TOPLEFT", 2, -21)
     bg:SetPoint("BOTTOMRIGHT", -2, 2)
     Atlas(bg, "Legacy-Challenge-BG", false, 0.06, 0.05, 0.04, 1)
+    -- The background has a grey band at its top (Blizzard's search bar sits on it). Keep it
+    -- behind the search box only: the right column gets the same picture without its top
+    -- part, so the cards don't scroll up into grey.
+    local BAND = 90
+    local right = window:CreateTexture(nil, "BACKGROUND", nil, -4)
+    right:SetPoint("TOPLEFT", window, "TOPLEFT", LIST_W + 4, -21)
+    right:SetPoint("BOTTOMRIGHT", -2, 2)
+    local cropped = Atlas(right, "Legacy-Challenge-BG", false) and pcall(function()
+        local ulx, uly, llx, lly, urx = right:GetTexCoord()
+        local w, h = WIDTH - 4, HEIGHT - 23          -- the size of the whole background
+        local u = ulx + (urx - ulx) * ((LIST_W + 2) / w)
+        local v = uly + (lly - uly) * (BAND / h)
+        right:SetTexCoord(u, urx, v, lly)
+    end)
+    if not cropped then right:Hide() end
 
     -- left: search box and categories
     window.cats = CreateFrame("Frame", nil, window)
@@ -1446,13 +1521,7 @@ local function CreateWindow()
     window.empty:SetPoint("TOP", 0, -60)
     window.empty:SetText("No macros found.")
 
-    -- the Form Builder page sits where the cards are
-    if ns.HasBuilder and ns.HasBuilder() and ns.CreateBuilderPanel then
-        local panel = ns.CreateBuilderPanel(window)
-        panel:SetPoint("TOPLEFT", window.cards, "TOPLEFT", 4, -3)
-        panel:SetPoint("BOTTOMRIGHT", window.cards, "BOTTOMRIGHT", 0, 5)
-        window.builderPanel = panel
-    end
+    MakeBuilderPanel()
 
     -- bottom: Settings, hint, Add all / New macro
     -- the settings page covers the list and the cards
@@ -1494,6 +1563,13 @@ local function CreateWindow()
     window.action:SetScript("OnClick", AddAll)
     window.addAll = window.action
 
+    window.section = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
+    window.section:SetSize(120, 24)
+    window.section:SetPoint("RIGHT", window.action, "LEFT", -8, 0)
+    window.section:SetText("New section")
+    window.section:SetScript("OnClick", function() if ns.BuilderNewSection then ns.BuilderNewSection() end end)
+    window.section:Hide()
+
     window.hint = Text(window, "OVERLAY", "GameFontHighlightSmall")
     window.hint:SetPoint("LEFT", window, "BOTTOMLEFT", PANE_X + 4, 22)
     window.hint:SetPoint("RIGHT", window.action, "LEFT", -12, 0)
@@ -1517,14 +1593,31 @@ function ns.ToggleWindow()
 end
 
 -- /mab builder: the window, on the Form Builder page
+-- /mab builder <class>: the page as another class sees it (a preview, writes nothing)
+function ns.PreviewBuilder(class)
+    if not ns.BuilderPreview(class) then
+        ns.Print("no builder for " .. tostring(class) .. ". Try: " .. table.concat(ns.BuilderClasses(), ", "))
+        return
+    end
+    if not window then CreateWindow() end
+    MakeBuilderPanel()
+    if not window.builderPanel then return end
+    ClearSearch()
+    page = "builder"
+    SetWindowShown(true)
+    Refresh()
+    if window.builderPanel:IsShown() and ns.BuilderRefresh then ns.BuilderRefresh() end
+end
+
 function ns.ToggleBuilder()
+    if ns.BuilderPreview then ns.BuilderPreview(nil) end   -- a preview ends: your own builder again
     if not (ns.HasBuilder and ns.HasBuilder()) then ns.Print("your class has no forms or stances for the Form Builder."); return end
     if not window then CreateWindow() end
     if window:IsShown() and page == "builder" then
         SetWindowShown(false)
     else
         ClearSearch()
-        page, collapsed.builder = "builder", nil
+        page = "builder"
         SetWindowShown(true)
         Refresh()
     end
@@ -1577,51 +1670,9 @@ local function BuildOptions(panel)
     -- game's class circle (already round: only the shadow); round = like the minimap button
     -- (round, with the minimap's gold tracking ring)
     local function Pic(parent, size, def, class, round)
-        local holder = CreateFrame("Frame", nil, parent)
-        holder:SetSize(size, size)
-        local shadow = holder:CreateTexture(nil, "BACKGROUND")
-        shadow:SetPoint("TOPLEFT", -2, 1)
-        shadow:SetPoint("BOTTOMRIGHT", 2, -3)
-        shadow:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
-        shadow:SetVertexColor(0, 0, 0, 0.55)
-        local t = holder:CreateTexture(nil, "ARTWORK")
-        t:SetAllPoints()
-        local coords = class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
-        if coords then
-            t:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles")
-            t:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
-            return holder
-        end
-        t:SetTexture(def or QUESTION)
-        local mask = holder.CreateMaskTexture and holder:CreateMaskTexture()
-        if round then
-            if mask then
-                mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask")
-                mask:SetAllPoints(t)
-                t:AddMaskTexture(mask)
-            end
-            -- the minimap button's ring, scaled to this size (button: icon 19 px, ring 53 px)
-            local k = size / 19
-            local ring = holder:CreateTexture(nil, "OVERLAY")
-            ring:SetSize(53 * k, 53 * k)
-            ring:SetPoint("TOPLEFT", t, "TOPLEFT", -6 * k, 5 * k)
-            ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
-            shadow:Hide()
-            return holder
-        end
-        if mask and HasAtlas("UI-Frame-IconMask") then
-            mask:SetAtlas("UI-Frame-IconMask")
-            mask:SetAllPoints(t)
-            t:AddMaskTexture(mask)
-        else
-            t:SetTexCoord(0.07, 0.93, 0.07, 0.93)   -- at least without the icon's dark edge
-        end
-        local frame = holder:CreateTexture(nil, "OVERLAY")
-        frame:SetPoint("CENTER")
-        if Atlas(frame, "Legacy-Tree-Frame-icon-frame", true) then
-            frame:SetSize(size * 56 / 44, size * 56 / 44)   -- the same proportion as on the cards
-        end
-        return holder
+        local pic = NewPic(parent, size, round)
+        pic:Set(def, class)
+        return pic
     end
 
     -- a Legacy card with a ribbon title (and a picture), rows below it: y = where the next row goes
@@ -1706,7 +1757,7 @@ local function BuildOptions(panel)
         "When you learn a spell that makes a new or better macro, a small window lists it.",
         function() return db.newMacros and true or false end,
         function(v) db.newMacros = v; if ns.NewMacrosRefresh then ns.NewMacrosRefresh() end end)
-    Option(left, "Interface\\Icons\\INV_Crate_01", "Delete macros that are on no bar",
+    Option(left, "Interface\\Icons\\INV_Crate_01", "Delete macros that are no longer on the action bars",
         "Drag a card's icon onto a bar to make its macro; take it off every bar and it is deleted. Off: Add / Remove buttons on the cards.",
         function() return db.barManaged ~= false end,
         function(v) db.barManaged = v; if v and ns.SweepLater then ns.SweepLater() end; if ns.OnChanged then ns.OnChanged() end end)
@@ -1723,14 +1774,29 @@ local function BuildOptions(panel)
     apply:SetSize(110, 22)
     apply:SetPoint("TOPRIGHT", bars, "TOPLEFT", COL_W - 14, -(bars.y - ROW + 4))
     -- clears every forced eye: all macros follow the setting again
+    -- the first click asks ("Sure?"), the second resets; unanswered, it goes back after a moment
+    local armed, ask = false, 0
     local function ShowCount()
+        armed = false
         local n = ns.ForcedNames()
         apply:SetText(n > 0 and ("Reset eyes (" .. n .. ")") or "Reset eyes")
         apply:SetEnabled(n > 0)
     end
     ShowCount()
     refreshers[#refreshers + 1] = ShowCount
-    apply:SetScript("OnClick", function() ns.ClearNameModes(); for _, fn in ipairs(refreshers) do fn() end end)
+    apply:SetScript("OnClick", function()
+        if not armed then
+            armed = true
+            apply:SetText("Sure?")
+            ask = ask + 1
+            local mine = ask
+            C_Timer.After(4, function() if armed and ask == mine then ShowCount() end end)
+            return
+        end
+        ns.ClearNameModes()
+        for _, fn in ipairs(refreshers) do fn() end
+    end)
+    apply:SetScript("OnHide", ShowCount)
     Option(bars, "Interface\\Icons\\INV_Misc_PocketWatch_01", "Hold to keep casting",
         "A held key fires its action again after the global cooldown: hold Prowl or Dash to shift, then cast.",
         HoldCasting,
@@ -1739,7 +1805,7 @@ local function BuildOptions(panel)
                 for _, fn in ipairs(refreshers) do fn() end
             end
         end)
-    Finish(bars, "Gather mode is set on the Gather macro (Herbalism): click // on a line to leave it out.")
+    Finish(bars)
 
     -- right column: the categories, in three kinds, a grid of small check boxes
     local cats = SettingsCard("Categories", "Interface\\Icons\\INV_Misc_Book_09", 6 + COL_W + GAP, 4,

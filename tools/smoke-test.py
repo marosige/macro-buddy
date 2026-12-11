@@ -641,5 +641,37 @@ lua.execute(r"""
   assert(MacroBuddyNewWindow, "window made")
   db.newMacros = false
   ns_.NewMacrosRefresh()
+
+  -- /mab builder warrior on a druid: a preview that writes nothing
+  UnitClass = function() return "Druid", "DRUID" end
+  NAMES[100], NAMES[2457], NAMES[71] = "Charge", "Battle Stance", "Defensive Stance"
+  local own = #MacroBuddyCharDB.builder.macros
+  local before = 0; for _ in pairs(MACROS) do before = before + 1 end
+  ns_.PreviewBuilder("warrior")
+  assert(ns_.BuilderLabel() == "Stance Builder", "preview label")
+  local vm = ns_.BuilderMacros()
+  assert(#vm == 1 and vm ~= MacroBuddyCharDB.builder.macros, "a macro of its own, in memory")
+  vm[1].spells.battle = 100
+  ns_.BuilderApply(true)
+  local after = 0; for _ in pairs(MACROS) do after = after + 1 end
+  assert(after == before, "a preview writes no macro")
+  ns_.BuilderRefresh()
+  ns_.PreviewBuilder("nosuchclass")
+  ns_.ToggleBuilder()
+  assert(ns_.BuilderLabel() == "Form Builder" and #MacroBuddyCharDB.builder.macros == own, "back to the druid's own")
+
+  -- sections: deleting one keeps its macros, which move to "Other" at the bottom
+  local n = #ns_.BuilderMacros()
+  if n == 0 then ns_.BuilderNew(); n = 1 end
+  local id = ns_.BuilderNewSection()
+  ns_.BuilderRenameSection(id, "PvP")
+  ns_.BuilderSetSection(1, id)
+  local rows = ns_.BuilderLayout()
+  assert(rows[1].section.name == "PvP" and rows[2].macro == 1, "macro listed under its section")
+  if n > 1 then assert(rows[3].other, "the rest under Other") end
+  ns_.BuilderRefresh()
+  ns_.BuilderDeleteSection(id)
+  assert(#ns_.BuilderMacros() == n and ns_.BuilderMacros()[1].section == nil, "macros stay")
+  assert(#ns_.BuilderLayout() == n, "no headings without sections")
 """)
 print("OK")

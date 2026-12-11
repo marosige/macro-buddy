@@ -225,10 +225,22 @@ function ns.GroupShown(key)
     return GroupDefault(key)
 end
 
+-- The check box shows the new state at once; the window catches up on the next frame
+-- (one refresh for several quick clicks), so a click never waits for the list.
+local groupsLater = false
 function ns.SetGroupShown(key, shown)
     charDB.groupsShown = charDB.groupsShown or {}
     charDB.groupsShown[key] = shown and true or false
-    if ns.OnChanged then ns.OnChanged() end
+    if groupsLater then return end
+    if C_Timer and C_Timer.After then
+        groupsLater = true
+        C_Timer.After(0, function()
+            groupsLater = false
+            if ns.OnChanged then ns.OnChanged() end
+        end)
+    elseif ns.OnChanged then
+        ns.OnChanged()
+    end
 end
 
 local function OwnedTable(perChar)
@@ -695,7 +707,8 @@ local function PrintHelp()
     end
     print("  /mab general | markers | emotes | chat | consumables | druid | herb | custom - only that group")
     print("  /mab group <text> - say it in your raid, party or instance chat")
-    print("  /mab builder - druid Form Builder: one button, a different spell in each form")
+    print("  /mab builder - Form Builder: one button, a different spell in each form")
+    print("  /mab builder <class> - look at another class's builder (a preview: writes nothing)")
     print("  /mab list - which macros you would get")
     print("  /mab delete - delete the Macro Buddy macros")
     print("  /mab gather - Gather mode: Find Herbs, no grass, auto loot, key loot (press again to go back)")
@@ -729,6 +742,8 @@ SlashCmdList["MACROBUDDY"] = function(msg)
         ns.GatherCommand(msg)
     elseif msg == "builder" then
         if ns.ToggleBuilder then ns.ToggleBuilder() end
+    elseif msg:match("^builder%s+%a+$") then
+        if ns.PreviewBuilder then ns.PreviewBuilder(msg:match("^builder%s+(%a+)$")) end
     elseif msg == "minimap" then
         db.minimapHide = not db.minimapHide
         Print("minimap button " .. (db.minimapHide and "hidden" or "shown"))
